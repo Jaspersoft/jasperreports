@@ -135,7 +135,7 @@ public class SpiderChartCompiler implements ComponentCompiler
 		
 		SpiderPlot spiderPlot = (SpiderPlot)chartComponent.getPlot();
 		
-		if (dataset == null)
+		if (spiderPlot == null)
 		{
 			verifier.addBrokenRule("No plot set for spider chart", chartComponent);
 		}
