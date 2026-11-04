@@ -210,6 +210,10 @@ public class JRFillGanttSeries implements JRGanttSeries {
 		return getItemHyperlink() != null;
 	}
 
-
+	@Override
+	public Object clone()
+	{
+		throw new UnsupportedOperationException();
+	}
 
 }
