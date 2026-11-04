@@ -95,4 +95,36 @@ public interface JRChartDataset extends JRElementDataset
 	 * 
 	 */
 	public void collectExpressions(ChartsExpressionCollector collector);
+
+	/**
+	 * @param value
+	 * @return a String representation of the dataset type
+	 */
+	public static String getDatasetTypeByValue(byte value)
+	{
+		switch (value)
+		{
+			case PIE_DATASET:
+				return "PIE";
+			case CATEGORY_DATASET:
+				return "CATEGORY";
+			case XY_DATASET:
+				return "XY";
+			case XYZ_DATASET:
+				return "XYZ";
+			case TIMEPERIOD_DATASET:
+				return "TIMEPERIOD";
+			case TIMESERIES_DATASET:
+				return "TIMESERIES";
+			case HIGHLOW_DATASET:
+				return "HIGHLOW";
+			case VALUE_DATASET:
+				return "VALUE";
+			case GANTT_DATASET:
+				return "GANTT";
+			default:
+				return "UNKNOWN";
+		}
+	}
+
 }

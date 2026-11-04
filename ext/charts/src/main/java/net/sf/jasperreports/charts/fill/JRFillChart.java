@@ -248,7 +248,8 @@ public class JRFillChart extends JRFillElement implements JRChart
 				plot = factory.getAreaPlot((JRAreaPlot) chart.getPlot());
 				break;
 			case XYBAR:
-				switch (chart.getDataset().getDatasetType()){
+				byte datasetType = chart.getDataset().getDatasetType();
+				switch (datasetType){
 					case JRChartDataset.TIMESERIES_DATASET:
 						dataset = (JRFillChartDataset) factory.getTimeSeriesDataset( (JRTimeSeriesDataset)chart.getDataset() );
 						break;
@@ -259,7 +260,12 @@ public class JRFillChart extends JRFillElement implements JRChart
 						dataset = (JRFillChartDataset) factory.getXyDataset( (JRXyDataset)chart.getDataset() );
 						break;
 					default:
-				}
+						throw
+							new JRRuntimeException(
+								JRBaseChart.EXCEPTION_MESSAGE_KEY_DATASET_TYPE_NOT_SUPPORTED,
+								new Object[]{JRChartDataset.getDatasetTypeByValue(datasetType)}
+							);
+			}
 
 				plot = factory.getBarPlot((JRBarPlot) chart.getPlot());
 				break;

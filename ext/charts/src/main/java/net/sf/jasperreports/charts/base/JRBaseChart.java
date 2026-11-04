@@ -85,7 +85,9 @@ public class JRBaseChart extends JRBaseElement implements JRChart
 	private static final long serialVersionUID = JRConstants.SERIAL_VERSION_UID;
 	
 	public static final String EXCEPTION_MESSAGE_KEY_CHART_TYPE_NOT_SUPPORTED = "charts.chart.type.not.supported";
-	
+
+	public static final String EXCEPTION_MESSAGE_KEY_DATASET_TYPE_NOT_SUPPORTED = "charts.dataset.type.not.supported";
+
 	/*
 	 * Chart properties
 	 */
@@ -259,8 +261,8 @@ public class JRBaseChart extends JRBaseElement implements JRChart
 				plot = factory.getAreaPlot((JRAreaPlot) chart.getPlot());
 				break;
 			case XYBAR:
-				
-				switch (chart.getDataset().getDatasetType()){
+				byte datasetType = chart.getDataset().getDatasetType();
+				switch (datasetType){
 					case JRChartDataset.TIMESERIES_DATASET:
 						dataset = factory.getTimeSeriesDataset((JRTimeSeriesDataset) chart.getDataset());
 						break;
@@ -271,6 +273,11 @@ public class JRBaseChart extends JRBaseElement implements JRChart
 						dataset = factory.getXyDataset( (JRXyDataset)chart.getDataset() );
 						break;
 					default:
+						throw
+							new JRRuntimeException(
+								JRBaseChart.EXCEPTION_MESSAGE_KEY_DATASET_TYPE_NOT_SUPPORTED,
+								new Object[]{JRChartDataset.getDatasetTypeByValue(datasetType)}
+							);
 				}
 				plot = factory.getBarPlot((JRBarPlot)chart.getPlot());
 				break;
@@ -654,7 +661,6 @@ public class JRBaseChart extends JRBaseElement implements JRChart
 	{
 		return getForecolor();
 	}
-	
 
 	@Override
 	public Object clone() 
