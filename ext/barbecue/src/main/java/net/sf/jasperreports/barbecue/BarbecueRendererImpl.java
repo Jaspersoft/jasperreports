@@ -25,135 +25,80 @@ package net.sf.jasperreports.barbecue;
 
 import java.awt.Dimension;
 import java.awt.Graphics2D;
-import java.awt.geom.AffineTransform;
 import java.awt.geom.Dimension2D;
 import java.awt.geom.Rectangle2D;
 
 import net.sf.jasperreports.engine.JRConstants;
-import net.sf.jasperreports.engine.JRRuntimeException;
 import net.sf.jasperreports.engine.JasperReportsContext;
 import net.sf.jasperreports.engine.type.RotationEnum;
 import net.sf.jasperreports.renderers.AbstractRenderer;
 import net.sf.jasperreports.renderers.DimensionRenderable;
 import net.sf.jasperreports.renderers.Graphics2DRenderable;
 import net.sourceforge.barbecue.Barcode;
-import net.sourceforge.barbecue.output.OutputException;
 
 
 /**
  * 
  * @author Lucian Chirita (lucianc@users.sourceforge.net)
+ * @deprecated Replaced by {@link BarbecueBarcodeRenderer}, which does not serialize the barcode component.
+ * Deserializing instances of this class requires the classes of the barcode component object graph to be added
+ * to the deserialization class whitelist.
  */
+@Deprecated
 public class BarbecueRendererImpl extends AbstractRenderer implements Graphics2DRenderable, DimensionRenderable
 {
 
 	private static final long serialVersionUID = JRConstants.SERIAL_VERSION_UID;
 	
 	private Barcode barcode;
-	
+
+	/**
+	 * The rotation applied by the renderer itself, which is only set in renderers of reports filled
+	 * before the rotation was moved to the image, see {@link #setRotation(RotationEnum)}.
+	 */
 	private RotationEnum rotation;
+
+	private transient Dimension barcodeSize;
 
 	public BarbecueRendererImpl(Barcode barcode) 
 	{
 		this.barcode = barcode;
 	}
+
+	/**
+	 * Returns the size of the barcode, measured by drawing it on a scratch graphics context
+	 * (see {@link BarbecueRenderingUtil#measure(Barcode)}).
+	 * Measuring is done here at export time rather than at fill time, because drawing leaves
+	 * non serializable encoding state in some barcodes (e.g. Code128), which would prevent saving the filled report.
+	 */
+	private Dimension getBarcodeSize()
+	{
+		if (barcodeSize == null)
+		{
+			barcodeSize = BarbecueRenderingUtil.measure(barcode);
+		}
+		return barcodeSize;
+	}
 	
 	@Override
 	public Dimension2D getDimension(JasperReportsContext jasperReportsContext)
 	{
-		if (rotation != null) 
-		{
-			switch (rotation)
-			{
-				case LEFT:
-				case RIGHT:
-					return new Dimension((int)barcode.getSize().getHeight(),(int)barcode.getSize().getWidth());
-				default:
-					return barcode.getSize();
-			}
-		} else 
-		{
-			return barcode.getSize();
-		}
+		return BarbecueRenderingUtil.getDimension(getBarcodeSize(), rotation);
 	}
 
 	@Override
 	public void render(JasperReportsContext jasperReportsContext, Graphics2D grx, Rectangle2D rectangle) 
 	{
-		AffineTransform origTransform = grx.getTransform();
-		try
-		{
-			Dimension size = barcode.getSize();
-
-			if (rotation != null)
-			{
-				switch (rotation)
-				{
-					case LEFT:
-						grx.translate(rectangle.getX(), rectangle.getY() + rectangle.getHeight());
-						grx.rotate((-1) * Math.PI / 2);
-						if (rectangle.getWidth() != size.getHeight() 
-								|| rectangle.getHeight() != size.getWidth())
-						{
-							grx.scale(rectangle.getHeight() / size.getWidth(), 
-									rectangle.getWidth() / size.getHeight());
-							
-						}
-						break;
-					case RIGHT: 
-						grx.translate(rectangle.getX() + rectangle.getWidth(), rectangle.getY());
-						grx.rotate(Math.PI / 2);
-						if (rectangle.getWidth() != size.getHeight() 
-								|| rectangle.getHeight() != size.getWidth())
-						{
-							grx.scale(rectangle.getHeight() / size.getWidth(), 
-									rectangle.getWidth() / size.getHeight());
-							
-						}
-						break;
-					case UPSIDE_DOWN:
-						grx.translate(rectangle.getX() + rectangle.getWidth(), rectangle.getY() + rectangle.getHeight());
-						grx.rotate(Math.PI);
-						if (rectangle.getWidth() != size.getWidth() 
-								|| rectangle.getHeight() != size.getHeight())
-						{
-							grx.scale(rectangle.getWidth() / size.getWidth(), 
-									rectangle.getHeight() / size.getHeight());
-						}
-						break;
-					case NONE:
-						grx.translate(rectangle.getX(), rectangle.getY());
-						if (rectangle.getWidth() != size.getWidth() 
-								|| rectangle.getHeight() != size.getHeight())
-						{
-							grx.scale(rectangle.getWidth() / size.getWidth(), 
-									rectangle.getHeight() / size.getHeight());
-						}
-						break;
-				}
-			} else
-			{
-				grx.translate(rectangle.getX(), rectangle.getY());
-				if (rectangle.getWidth() != size.getWidth() 
-						|| rectangle.getHeight() != size.getHeight())
-				{
-					grx.scale(rectangle.getWidth() / size.getWidth(), 
-							rectangle.getHeight() / size.getHeight());
-				}
-			}
-			
-			barcode.draw(grx, 0, 0);
-		}
-		catch (OutputException e)
-		{
-			throw new JRRuntimeException(e);
-		}
-		finally
-		{
-			grx.setTransform(origTransform);
-		}
+		// no font, so the barcode draws its text itself, as this renderer always did
+		BarbecueRenderingUtil.render(barcode, getBarcodeSize(), null, rotation, grx, rectangle);
 	}
-	
+
+	/**
+	 * Sets a rotation for the renderer to apply when drawing the barcode.
+	 * The barbecue component no longer calls this, as it draws the barcode upright and rotates the image instead,
+	 * so that rotation and image alignment work as for any other image. The rotation is still applied
+	 * when set, as it is in renderers of reports filled and saved before that, whose images are not rotated.
+	 */
 	public void setRotation(RotationEnum rotation){
 		this.rotation = rotation;
 	}

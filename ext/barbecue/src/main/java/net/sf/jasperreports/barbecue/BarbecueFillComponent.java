@@ -37,7 +37,6 @@ import net.sf.jasperreports.engine.fill.JRTemplatePrintImage;
 import net.sf.jasperreports.engine.type.EvaluationTimeEnum;
 import net.sf.jasperreports.engine.type.ScaleImageEnum;
 import net.sf.jasperreports.engine.util.JRStringUtil;
-import net.sourceforge.barbecue.Barcode;
 
 /**
  * 
@@ -94,7 +93,6 @@ public class BarbecueFillComponent extends BaseFillComponent
 	@Override
 	public FillPrepareResult prepare(int availableHeight, boolean isOverflowAllowed)
 	{
-		//FIXMENOW do like for map and spider chart, because it crashes with null code one evaluationTime != NOW; check barbecue too
 		return isEvaluateNow() && code == null 
 				? FillPrepareResult.NO_PRINT_NO_OVERFLOW
 				: FillPrepareResult.PRINT_NO_STRETCH;
@@ -137,6 +135,13 @@ public class BarbecueFillComponent extends BaseFillComponent
 
 	protected void setBarcodeImage(JRTemplatePrintImage image)
 	{
+		if (code == null)
+		{
+			// a delayed barcode is already printed when its code turns out to be null,
+			// so it is left without a renderer, which draws nothing, as barcode4j does
+			return;
+		}
+
 		BarcodeInfo barcodeInfo = new BarcodeInfo();
 		barcodeInfo.setType(barcodeComponent.getType());
 		barcodeInfo.setCode(code);
@@ -145,10 +150,17 @@ public class BarbecueFillComponent extends BaseFillComponent
 		barcodeInfo.setRequiresChecksum(barcodeComponent.isChecksumRequired());
 		barcodeInfo.setBarWidth(barcodeComponent.getBarWidth());
 		barcodeInfo.setBarHeight(barcodeComponent.getBarHeight());
-		
-		Barcode barcode = BarcodeProviders.createBarcode(barcodeInfo);
-		BarbecueRendererImpl renderer = new BarbecueRendererImpl(barcode);
-		renderer.setRotation(BarbecueStyleResolver.getRotation(fillContext.getComponentElement()));
+		barcodeInfo.setForeground(image.getForecolor());
+		barcodeInfo.setBackground(BarbecueStyleResolver.getBackground(image));
+		barcodeInfo.setFont(
+			BarbecueStyleResolver.getFont(
+				fillContext.getFiller().getJasperReportsContext(),
+				image,
+				fillContext.getReportLocale()
+				)
+			);
+
+		BarbecueBarcodeRenderer renderer = new BarbecueBarcodeRenderer(barcodeInfo);
 		
 		image.setRenderer(renderer);
 	}
@@ -162,8 +174,13 @@ public class BarbecueFillComponent extends BaseFillComponent
 			templateImage = new JRTemplateImage(
 					fillContext.getElementOrigin(), 
 					fillContext.getDefaultStyleProvider());
+			// own mode, forecolor and backcolor
+			templateImage.setElement(fillContext.getComponentElement());
 			templateImage.setStyle(elementStyle);
 			templateImage.setScaleImage(ScaleImageEnum.RETAIN_SHAPE);
+			// the renderer draws the barcode upright and the image is rotated instead, by the own rotation of the component
+			// or else the one inherited from the style, so that rotation and image alignment work as for any other image
+			templateImage.setRotation(BarbecueStyleResolver.getRotation(fillContext.getComponentElement()));
 			templateImage.setUsingCache(false);
 			
 			templateImage = deduplicate(templateImage);

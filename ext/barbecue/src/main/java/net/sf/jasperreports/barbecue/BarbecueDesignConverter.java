@@ -33,7 +33,6 @@ import net.sf.jasperreports.engine.component.ComponentDesignConverter;
 import net.sf.jasperreports.engine.convert.ReportConverter;
 import net.sf.jasperreports.engine.type.ScaleImageEnum;
 import net.sf.jasperreports.engine.util.JRExpressionUtil;
-import net.sourceforge.barbecue.Barcode;
 
 /**
  * 
@@ -62,6 +61,8 @@ public class BarbecueDesignConverter implements ComponentDesignConverter
 					reportConverter.getDefaultStyleProvider());
 			reportConverter.copyBaseAttributes(element, image);
 			image.setScaleImage(ScaleImageEnum.RETAIN_SHAPE);
+			// the image is rotated rather than the barcode, see BarbecueFillComponent.getTemplateImage()
+			image.setRotation(BarbecueStyleResolver.getRotation(element));
 			
 			String code = null;
 			if (component.getCodeExpression() != null)
@@ -91,10 +92,17 @@ public class BarbecueDesignConverter implements ComponentDesignConverter
 			barcodeInfo.setRequiresChecksum(component.isChecksumRequired());
 			barcodeInfo.setBarWidth(component.getBarWidth());
 			barcodeInfo.setBarHeight(component.getBarHeight());
-			
-			Barcode barcode = BarcodeProviders.createBarcode(barcodeInfo);
-			BarbecueRendererImpl renderer = new BarbecueRendererImpl(barcode);
-			renderer.setRotation(BarbecueStyleResolver.getRotation(element));
+			barcodeInfo.setForeground(image.getForecolor());
+			barcodeInfo.setBackground(BarbecueStyleResolver.getBackground(image));
+			barcodeInfo.setFont(
+				BarbecueStyleResolver.getFont(
+					reportConverter.getJasperReportsContext(),
+					image,
+					reportConverter.getLocale()
+					)
+				);
+
+			BarbecueBarcodeRenderer renderer = new BarbecueBarcodeRenderer(barcodeInfo);
 			image.setRenderer(renderer);
 			return image;
 		}

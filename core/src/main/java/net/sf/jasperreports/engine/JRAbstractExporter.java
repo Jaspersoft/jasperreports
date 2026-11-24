@@ -86,11 +86,11 @@ public abstract class JRAbstractExporter<RC extends ReportExportConfiguration, C
 	private static final String EXCEPTION_MESSAGE_KEY_EMPTY_INPUT_SOURCE_IN_BATCH_MODE = "export.common.empty.input.source.in.batch.mode";
 	private static final String EXCEPTION_MESSAGE_KEY_NO_INPUT_SOURCE = "export.common.no.input.source";
 	private static final String EXCEPTION_MESSAGE_KEY_NO_OUTPUT_SPECIFIED = "export.common.no.output.specified";
-	private static final String EXCEPTION_MESSAGE_KEY_START_PAGE_INDEX_OUT_OF_RANGE = "export.common.start.page.index.out.of.range";
-	private static final String EXCEPTION_MESSAGE_KEY_END_PAGE_INDEX_OUT_OF_RANGE = "export.common.end.page.index.out.of.range";
+	public static final String EXCEPTION_MESSAGE_KEY_START_PAGE_INDEX_OUT_OF_RANGE = "export.common.start.page.index.out.of.range";
+	public static final String EXCEPTION_MESSAGE_KEY_END_PAGE_INDEX_OUT_OF_RANGE = "export.common.end.page.index.out.of.range";
 	public static final String EXCEPTION_MESSAGE_KEY_INVALID_IMAGE_NAME = "export.common.invalid.image.name";
 	protected static final String EXCEPTION_MESSAGE_KEY_INVALID_ZOOM_RATIO = "export.common.invalid.zoom.ratio";
-	private static final String EXCEPTION_MESSAGE_KEY_PAGE_INDEX_OUT_OF_RANGE = "export.common.page.index.out.of.range";
+	public static final String EXCEPTION_MESSAGE_KEY_PAGE_INDEX_OUT_OF_RANGE = "export.common.page.index.out.of.range";
 	protected static final String EXCEPTION_MESSAGE_KEY_OUTPUT_WRITER_ERROR = "export.common.output.writer.error";
 
 	/**
@@ -244,10 +244,26 @@ public abstract class JRAbstractExporter<RC extends ReportExportConfiguration, C
 	private Pair<String, Locale> lastTextLocale;
 	
 	/*
-	 * cache of text value class to avoid calling JRClassLoader.loadClassForRealName() each time.
+	 * cache of text value class to avoid calling JRClassLoader.resolveClassForName() each time.
 	 * note that we're assuming single threaded exporting.
 	 */
 	protected Map<String, Class<?>> textValueClasses = new HashMap<>();
+	
+	/*
+	 * common text value classes, matched by name so that they do not need to be resolved.
+	 */
+	private static final Map<String, Class<?>> KNOWN_TEXT_VALUE_CLASSES = new HashMap<>();
+	static
+	{
+		for (Class<?> knownClass : new Class<?>[] {
+				String.class, Boolean.class, Character.class,
+				Byte.class, Short.class, Integer.class, Long.class, Float.class, Double.class,
+				BigInteger.class, BigDecimal.class, Number.class,
+				Date.class, java.sql.Date.class, java.sql.Time.class, java.sql.Timestamp.class})
+		{
+			KNOWN_TEXT_VALUE_CLASSES.put(knownClass.getName(), knownClass);
+		}
+	}
 	
 	/**
 	 *
@@ -903,12 +919,7 @@ public abstract class JRAbstractExporter<RC extends ReportExportConfiguration, C
 		{
 			try
 			{
-				Class<?> valueClass = textValueClasses.get(valueClassName);
-				if (valueClass == null)
-				{
-					valueClass = JRClassLoader.loadClassForRealName(valueClassName);
-					textValueClasses.put(valueClassName, valueClass);
-				}
+				Class<?> valueClass = getTextValueClass(text, valueClassName);
 				
 				if (java.lang.Number.class.isAssignableFrom(valueClass))
 				{
@@ -934,6 +945,32 @@ public abstract class JRAbstractExporter<RC extends ReportExportConfiguration, C
 			}			
 		}
 		return textValue;
+	}
+
+	/**
+	 * Determines the value class of a text, avoiding loading classes by name where possible.
+	 * The class name can come from an untrusted print file, so classes that do need to be resolved
+	 * are not initialized, i.e. their static initializers do not run.
+	 */
+	private Class<?> getTextValueClass(JRPrintText text, String valueClassName) throws ClassNotFoundException
+	{
+		Object value = text.getValue();
+		if (value != null)
+		{
+			return value.getClass();
+		}
+		
+		Class<?> valueClass = KNOWN_TEXT_VALUE_CLASSES.get(valueClassName);
+		if (valueClass == null)
+		{
+			valueClass = textValueClasses.get(valueClassName);
+			if (valueClass == null)
+			{
+				valueClass = JRClassLoader.resolveClassForName(valueClassName);
+				textValueClasses.put(valueClassName, valueClass);
+			}
+		}
+		return valueClass;
 	}
 
 	protected TextValue getTextValueString(JRPrintText text, String textStr)
@@ -980,7 +1017,7 @@ public abstract class JRAbstractExporter<RC extends ReportExportConfiguration, C
 			{
 				if (textStr != null && textStr.length() > 0)
 				{
-					Number value = defaultParseNumber(textStr, JRClassLoader.loadClassForRealName(text.getValueClassName()));
+					Number value = defaultParseNumber(textStr, getTextValueClass(text, text.getValueClassName()));
 
 					if (value != null)
 					{
