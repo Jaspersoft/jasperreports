@@ -68,6 +68,8 @@ public class ChartsConvertVisitor extends ConvertVisitor implements ChartVisitor
 	{
 		super.addElement(frame, element);
 		
-		parent.addElement(frame, element);
+		// super.addElement() has already added the element to the frame;
+		// only let the parent visitor record the print element (a null frame skips adding it again)
+		parent.addElement(null, element);
 	}
 }
