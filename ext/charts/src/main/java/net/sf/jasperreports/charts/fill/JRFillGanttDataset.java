@@ -62,6 +62,13 @@ public class JRFillGanttDataset extends JRFillChartDataset implements JRGanttDat
 
 	private Map<Comparable<?>, Map<Pair, JRPrintHyperlink>> itemHyperlinks;
 
+	/**
+	 * Item hyperlinks per series and task. JFreeChart creates chart entities only per
+	 * (series, task) pair, so subtasks can't have separate links in the rendered chart.
+	 * Each task uses the hyperlink of its first subtask that has one.
+	 */
+	private Map<Comparable<?>, Map<Comparable<?>, JRPrintHyperlink>> taskHyperlinks;
+
 
 	/**
 	 *
@@ -97,6 +104,7 @@ public class JRFillGanttDataset extends JRFillChartDataset implements JRGanttDat
 		seriesMap = null;
 		labelsMap = null;
 		itemHyperlinks = null;
+		taskHyperlinks = null;
 	}
 
 
@@ -124,6 +132,7 @@ public class JRFillGanttDataset extends JRFillChartDataset implements JRGanttDat
 				seriesMap = new HashMap<>();
 				labelsMap = new HashMap<>();
 				itemHyperlinks = new HashMap<>();
+				taskHyperlinks = new HashMap<>();
 			}
 
 			for (JRFillGanttSeries crtGanttSeries : ganttSeries)
@@ -178,12 +187,12 @@ public class JRFillGanttDataset extends JRFillChartDataset implements JRGanttDat
 
 				if (crtGanttSeries.hasItemHyperlinks())
 				{
+					JRPrintHyperlink printItemHyperlink = crtGanttSeries.getPrintItemHyperlink();
 					itemHyperlinks.computeIfAbsent(seriesName, k -> new HashMap<>())
-						.put(new Pair<>(crtGanttSeries.getTask(), crtGanttSeries.getSubtask()), crtGanttSeries.getPrintItemHyperlink());
-
-					// TODO: ?? not sure how to do
-					//Pair xyKey = new Pair(crtXySeries.getXValue(), crtXySeries.getYValue());
-					//seriesLinks.put(xyKey, crtXySeries.getPrintItemHyperlink());
+						.put(new Pair<>(crtGanttSeries.getTask(), crtGanttSeries.getSubtask()), printItemHyperlink);
+					// the first subtask with a hyperlink provides the link for the whole task
+					taskHyperlinks.computeIfAbsent(seriesName, k -> new HashMap<>())
+						.putIfAbsent(crtGanttSeries.getTask(), printItemHyperlink);
 				}
 			}
 		}
@@ -234,6 +243,18 @@ public class JRFillGanttDataset extends JRFillChartDataset implements JRGanttDat
 	public Map<Comparable<?>, Map<Pair, JRPrintHyperlink>> getItemHyperlinks()
 	{
 		return itemHyperlinks;
+	}
+
+
+	/**
+	 * Returns the item hyperlinks keyed by series and task, as used for the chart entities.
+	 * Each task has the hyperlink of its first subtask that has one.
+	 *
+	 * @return the task hyperlinks, or <code>null</code> if the dataset has no data
+	 */
+	public Map<Comparable<?>, Map<Comparable<?>, JRPrintHyperlink>> getTaskHyperlinks()
+	{
+		return taskHyperlinks;
 	}
 
 

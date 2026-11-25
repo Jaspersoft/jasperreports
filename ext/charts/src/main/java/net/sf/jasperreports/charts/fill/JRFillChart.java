@@ -1099,7 +1099,8 @@ public class JRFillChart extends JRFillElement implements JRChart
 				}
 				break;
 			case GANTT:
-				chartHyperlinkProvider = new XYChartHyperlinkProvider(((JRFillGanttDataset)getDataset()).getItemHyperlinks());
+				// the Gantt renderer creates category entities keyed by (series, task)
+				chartHyperlinkProvider = new CategoryChartHyperlinkProvider(((JRFillGanttDataset)getDataset()).getTaskHyperlinks());
 				break;
 			case METER:
 			case THERMOMETER:
