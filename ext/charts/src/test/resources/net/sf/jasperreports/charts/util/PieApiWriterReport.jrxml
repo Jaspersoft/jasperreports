@@ -1,0 +1,16 @@
+<!-- Test report with a pie chart; the test changes the number of pie series before writing the Java API source. -->
+<jasperReport name="PieApiWriterReport" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20">
+	<field name="key" class="java.lang.String"/>
+	<field name="value" class="java.lang.Double"/>
+	<summary height="200">
+		<element kind="chart" chartType="pie" key="pie" x="0" y="0" width="555" height="200">
+			<dataset kind="pie">
+				<series>
+					<keyExpression><![CDATA[$F{key}]]></keyExpression>
+					<valueExpression><![CDATA[$F{value}]]></valueExpression>
+				</series>
+			</dataset>
+			<plot/>
+		</element>
+	</summary>
+</jasperReport>

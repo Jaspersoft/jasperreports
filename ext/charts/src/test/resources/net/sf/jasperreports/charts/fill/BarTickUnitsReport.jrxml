@@ -1,0 +1,17 @@
+<!-- Test report with a bar chart; the test sets the range axis tick properties before compiling. -->
+<jasperReport name="BarTickUnitsReport" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20">
+	<field name="category" class="java.lang.String"/>
+	<field name="value" class="java.lang.Double"/>
+	<summary height="200">
+		<element kind="chart" chartType="bar" key="bar" x="0" y="0" width="555" height="200" customizerClass="net.sf.jasperreports.charts.CapturingChartCustomizer">
+			<dataset kind="category">
+				<series>
+					<seriesExpression><![CDATA["S1"]]></seriesExpression>
+					<categoryExpression><![CDATA[$F{category}]]></categoryExpression>
+					<valueExpression><![CDATA[$F{value}]]></valueExpression>
+				</series>
+			</dataset>
+			<plot/>
+		</element>
+	</summary>
+</jasperReport>

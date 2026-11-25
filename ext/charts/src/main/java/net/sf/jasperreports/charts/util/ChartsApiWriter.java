@@ -513,7 +513,7 @@ public class ChartsApiWriter implements ChartVisitor // extends JRApiWriter
 						writePieSeries( pieSeries[i], datasetName, i);
 					}
 				}
-				else
+				else if (pieSeries.length == 1)
 				{
 					//preserve old syntax of single series pie datasets
 					writePieSeries( pieSeries[0], datasetName, 0);
