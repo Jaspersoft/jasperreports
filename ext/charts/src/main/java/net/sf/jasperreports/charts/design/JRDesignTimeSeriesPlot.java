@@ -26,6 +26,7 @@ package net.sf.jasperreports.charts.design;
 import java.awt.Color;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonSetter;
 
 import net.sf.jasperreports.charts.JRChart;
 import net.sf.jasperreports.charts.JRChartPlot;
@@ -120,6 +121,7 @@ public class JRDesignTimeSeriesPlot extends JRBaseTimeSeriesPlot {
 	/**
 	 *
 	 */
+	@JsonSetter
 	public void setTimeAxisLabelColor(Color timeAxisLabelColor)
 	{
 		Object old = this.timeAxisLabelColor;
@@ -140,6 +142,7 @@ public class JRDesignTimeSeriesPlot extends JRBaseTimeSeriesPlot {
 	/**
 	 *
 	 */
+	@JsonSetter
 	public void setTimeAxisTickLabelColor(Color timeAxisTickLabelColor)
 	{
 		Object old = this.timeAxisTickLabelColor;
@@ -170,6 +173,7 @@ public class JRDesignTimeSeriesPlot extends JRBaseTimeSeriesPlot {
 	/**
 	 *
 	 */
+	@JsonSetter
 	public void setTimeAxisLineColor(Color timeAxisLineColor)
 	{
 		Object old = this.timeAxisLineColor;
@@ -240,6 +244,7 @@ public class JRDesignTimeSeriesPlot extends JRBaseTimeSeriesPlot {
 	/**
 	 *
 	 */
+	@JsonSetter
 	public void setValueAxisLabelColor(Color valueAxisLabelColor)
 	{
 		Object old = this.valueAxisLabelColor;
@@ -260,6 +265,7 @@ public class JRDesignTimeSeriesPlot extends JRBaseTimeSeriesPlot {
 	/**
 	 *
 	 */
+	@JsonSetter
 	public void setValueAxisTickLabelColor(Color valueAxisTickLabelColor)
 	{
 		Object old = this.valueAxisTickLabelColor;
@@ -290,6 +296,7 @@ public class JRDesignTimeSeriesPlot extends JRBaseTimeSeriesPlot {
 	/**
 	 *
 	 */
+	@JsonSetter
 	public void setValueAxisLineColor(Color valueAxisLineColor)
 	{
 		Object old = this.valueAxisLineColor;

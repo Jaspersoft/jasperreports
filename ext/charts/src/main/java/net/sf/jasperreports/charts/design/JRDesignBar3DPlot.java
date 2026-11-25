@@ -26,6 +26,7 @@ package net.sf.jasperreports.charts.design;
 import java.awt.Color;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonSetter;
 
 import net.sf.jasperreports.charts.JRChart;
 import net.sf.jasperreports.charts.JRChartPlot;
@@ -110,6 +111,7 @@ public class JRDesignBar3DPlot extends JRBaseBar3DPlot implements JRDesignCatego
 	/**
 	 *
 	 */
+	@JsonSetter
 	public void setCategoryAxisLabelColor(Color categoryAxisLabelColor)
 	{
 		Object old = this.categoryAxisLabelColor;
@@ -130,6 +132,7 @@ public class JRDesignBar3DPlot extends JRBaseBar3DPlot implements JRDesignCatego
 	/**
 	 *
 	 */
+	@JsonSetter
 	public void setCategoryAxisTickLabelColor(Color categoryAxisTickLabelColor)
 	{
 		Object old = this.categoryAxisTickLabelColor;
@@ -160,6 +163,7 @@ public class JRDesignBar3DPlot extends JRBaseBar3DPlot implements JRDesignCatego
 	/**
 	 *
 	 */
+	@JsonSetter
 	public void setCategoryAxisLineColor(Color categoryAxisLineColor)
 	{
 		Object old = this.categoryAxisLineColor;
@@ -221,6 +225,7 @@ public class JRDesignBar3DPlot extends JRBaseBar3DPlot implements JRDesignCatego
 	/**
 	 *
 	 */
+	@JsonSetter
 	public void setValueAxisLabelColor(Color valueAxisLabelColor)
 	{
 		Object old = this.valueAxisLabelColor;
@@ -241,6 +246,7 @@ public class JRDesignBar3DPlot extends JRBaseBar3DPlot implements JRDesignCatego
 	/**
 	 *
 	 */
+	@JsonSetter
 	public void setValueAxisTickLabelColor(Color valueAxisTickLabelColor)
 	{
 		Object old = this.valueAxisTickLabelColor;
@@ -271,6 +277,7 @@ public class JRDesignBar3DPlot extends JRBaseBar3DPlot implements JRDesignCatego
 	/**
 	 *
 	 */
+	@JsonSetter
 	public void setValueAxisLineColor(Color valueAxisLineColor)
 	{
 		Object old = this.valueAxisLineColor;
