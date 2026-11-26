@@ -1615,8 +1615,8 @@ public class GenericChartTheme implements ChartTheme
 			}
 		}
 
-		// Set the location of where the value is displayed
-		ValueLocationEnum valueLocation = jrPlot.getValueLocation();
+		// Set the location of where the value is displayed; when not set, the value is displayed in the bulb
+		ValueLocationEnum valueLocation = jrPlot.getValueLocation() == null ? ValueLocationEnum.BULB : jrPlot.getValueLocation();
 		switch (valueLocation)
 		{
 		  case NONE:
@@ -1704,8 +1704,12 @@ public class GenericChartTheme implements ChartTheme
 		scale.setTickLabelFont(themeTickLabelFont);
 		scale.setMajorTickStroke(new BasicStroke(1f));
 		scale.setMinorTickStroke(new BasicStroke(0.3f));
-		scale.setMajorTickPaint(jrPlot.getTickColor());
-		scale.setMinorTickPaint(jrPlot.getTickColor());
+		// StandardDialScale rejects null paints; keep the scale defaults when no tick color is set
+		if (jrPlot.getTickColor() != null)
+		{
+			scale.setMajorTickPaint(jrPlot.getTickColor());
+			scale.setMinorTickPaint(jrPlot.getTickColor());
+		}
 
 		scale.setTickLabelsVisible(true);
 		scale.setFirstTickLabelVisible(true);
@@ -2538,7 +2542,8 @@ public class GenericChartTheme implements ChartTheme
 		if (axis instanceof NumberAxis)
 		{
 			NumberAxis numberAxis = (NumberAxis)axis;
-			int axisRange = (int)numberAxis.getRange().getLength();
+			// keep the fractional part: an int cast would drop axis ranges shorter than 1
+			double axisRange = numberAxis.getRange().getLength();
 			
 			if (axisIntegerUnit)
 			{
@@ -2548,7 +2553,8 @@ public class GenericChartTheme implements ChartTheme
 			}
 			else if (axisRange > 0)
 			{
-				if (tickInterval != null)
+				// tick units must be positive; ignore invalid tick interval/count properties
+				if (tickInterval != null && tickInterval.doubleValue() > 0)
 				{
 					if (numberAxis.getNumberFormatOverride() != null)
 					{
@@ -2559,9 +2565,9 @@ public class GenericChartTheme implements ChartTheme
 						numberAxis.setTickUnit(new NumberTickUnit(tickInterval.doubleValue(), NumberFormat.getNumberInstance(getLocale())));
 					}
 				}
-				else if (tickCount != null)
+				else if (tickCount != null && tickCount > 0)
 				{
-					int newTickUnitSize = axisRange / tickCount;
+					int newTickUnitSize = (int)(axisRange / tickCount);
 					if (newTickUnitSize > numberAxis.getTickUnit().getSize())
 					{
 						int tickUnitSize = newTickUnitSize;
