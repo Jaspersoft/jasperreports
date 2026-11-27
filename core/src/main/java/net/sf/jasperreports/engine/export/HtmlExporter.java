@@ -1254,17 +1254,26 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 					
 					writer.write("<div style=\"width: " + width + "px; height: " + height + "px; position: absolute; overflow: hidden; "
 						+ "left: " + translateX + "px;top: " + translateY + "px; transform: rotate(" + angle + "deg);\">");
-					writer.write("<div style=\"width: 100%; height: 100%; background-image: url('");
-					String imagePath = imageProcessorResult.imageSource;
-					if (imagePath != null)
+					if (imageProcessorResult.isEmbededSvgData)
 					{
-						writer.write(JRStringUtil.encodeXmlAttribute(imagePath));
+						// embedded SVG data is markup, not a URL, so it cannot go into a CSS url();
+						// it is written inline, sized and aligned the way the background image would be
+						writeRotatedEmbeddedSvg(image, scaleImage, imageProcessorResult, width, height);
 					}
-					writer.write(
-						"'); background-repeat: no-repeat; background-position: " 
-						+ horizontalAlignment + " " 
-						+ (image.getVerticalImageAlign() == VerticalImageAlignEnum.MIDDLE ? "center" : verticalAlignment) 
-						+ ";background-size: " + backgroundSize + ";\"></div>");
+					else
+					{
+						writer.write("<div style=\"width: 100%; height: 100%; background-image: url('");
+						String imagePath = imageProcessorResult.imageSource;
+						if (imagePath != null)
+						{
+							writer.write(JRStringUtil.encodeXmlAttribute(imagePath));
+						}
+						writer.write(
+							"'); background-repeat: no-repeat; background-position: "
+							+ horizontalAlignment + " "
+							+ (image.getVerticalImageAlign() == VerticalImageAlignEnum.MIDDLE ? "center" : verticalAlignment)
+							+ ";background-size: " + backgroundSize + ";\"></div>");
+					}
 					writer.write("</div>");
 				}
 				else if (imageProcessorResult.isEmbededSvgData)
@@ -1555,7 +1564,107 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 		endCell(cell.getCellType());
 	}
 
-	
+
+	/**
+	 * Writes embedded SVG data inline, inside the rotated box of the background image path,
+	 * producing the same layout as the background-size and background-position used there for image URLs.
+	 */
+	private void writeRotatedEmbeddedSvg(
+		JRPrintImage image,
+		ScaleImageEnum scaleImage,
+		InternalImageProcessorResult imageProcessorResult,
+		int width,
+		int height
+		) throws IOException
+	{
+		writer.write("<svg style=\"display: block;\" width=\"");
+		writer.write(String.valueOf(width));
+		writer.write("\" height=\"");
+		writer.write(String.valueOf(height));
+		writer.write("\"");
+
+		Dimension2D dimension = imageProcessorResult.dimension;
+		if (dimension != null)
+		{
+			double normalWidth = dimension.getWidth();
+			double normalHeight = dimension.getHeight();
+
+			if (scaleImage == ScaleImageEnum.CLIP)
+			{
+				// natural size, positioned by the alignment, like background-size: auto
+				writer.write(" viewBox=\"");
+				writer.write(String.valueOf((int)(ImageUtil.getXAlignFactor(image) * (normalWidth - width))));
+				writer.write(" ");
+				writer.write(String.valueOf((int)(ImageUtil.getYAlignFactor(image) * (normalHeight - height))));
+				writer.write(" ");
+				writer.write(String.valueOf(width));
+				writer.write(" ");
+				writer.write(String.valueOf(height));
+				writer.write("\"");
+			}
+			else
+			{
+				writer.write(" viewBox=\"0 0 ");
+				writer.write(String.valueOf(normalWidth));
+				writer.write(" ");
+				writer.write(String.valueOf(normalHeight));
+				writer.write("\"");
+
+				if (scaleImage == ScaleImageEnum.FILL_FRAME)
+				{
+					// like background-size: 100% 100%
+					writer.write(" preserveAspectRatio=\"none\"");
+				}
+				else
+				{
+					// like background-size: contain, with the background-position alignment
+					writer.write(" preserveAspectRatio=\"");
+					writer.write(getSvgAlign(image.getHorizontalImageAlign(), image.getVerticalImageAlign()));
+					writer.write(" meet\"");
+				}
+			}
+		}
+
+		writer.write("><g>\n");
+		writer.write(imageProcessorResult.imageSource);
+		writer.write("</g></svg>");
+	}
+
+
+	private static String getSvgAlign(HorizontalImageAlignEnum horizontalAlign, VerticalImageAlignEnum verticalAlign)
+	{
+		String xAlign;
+		switch (horizontalAlign)
+		{
+			case RIGHT :
+				xAlign = "xMax";
+				break;
+			case CENTER :
+				xAlign = "xMid";
+				break;
+			case LEFT :
+			default :
+				xAlign = "xMin";
+		}
+
+		String yAlign;
+		switch (verticalAlign)
+		{
+			case BOTTOM :
+				yAlign = "YMax";
+				break;
+			case MIDDLE :
+				yAlign = "YMid";
+				break;
+			case TOP :
+			default :
+				yAlign = "YMin";
+		}
+
+		return xAlign + yAlign;
+	}
+
+
 	private class InternalImageProcessor
 	{
 		private final JRPrintImage imageElement;
@@ -1702,7 +1811,8 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 							ByteArrayInputStream bais = new ByteArrayInputStream(imageData);
 							ByteArrayOutputStream baos = new ByteArrayOutputStream();
 							
-							Base64Util.encode(bais, baos);
+							// single-line output, because line breaks are not allowed in a data URL used in a CSS url()
+							Base64Util.encode(bais, baos, false);
 							
 							imageSource = "data:" + imageMimeType + ";base64," + new String(baos.toByteArray(), "UTF-8"); // UTF-8 is fine as we just need an ASCII compatible encoding for the Base64 array
 						}

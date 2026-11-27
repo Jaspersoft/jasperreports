@@ -32,6 +32,7 @@ import net.sf.jasperreports.engine.JasperFillManager;
 import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.JasperPrintManager;
 import net.sf.jasperreports.engine.JasperReport;
+import net.sf.jasperreports.engine.export.HtmlExporter;
 import net.sf.jasperreports.engine.export.JRCsvExporter;
 import net.sf.jasperreports.engine.export.JRRtfExporter;
 import net.sf.jasperreports.engine.export.oasis.JROdsExporter;
@@ -43,6 +44,8 @@ import net.sf.jasperreports.engine.type.RotationEnum;
 import net.sf.jasperreports.engine.util.AbstractSampleApp;
 import net.sf.jasperreports.engine.util.JRLoader;
 import net.sf.jasperreports.export.SimpleExporterInput;
+import net.sf.jasperreports.export.SimpleHtmlExporterOutput;
+import net.sf.jasperreports.export.SimpleHtmlReportConfiguration;
 import net.sf.jasperreports.export.SimpleOutputStreamExporterOutput;
 import net.sf.jasperreports.export.SimpleWriterExporterOutput;
 import net.sf.jasperreports.export.SimpleXlsReportConfiguration;
@@ -74,6 +77,7 @@ public class ImagesApp extends AbstractSampleApp
 		xmlEmbed();
 		xml();
 		html();
+		htmlEmbed();
 		rtf();
 		xls();
 		csv();
@@ -205,8 +209,36 @@ public class ImagesApp extends AbstractSampleApp
 			System.out.println(destFile);
 		}
 	}
-	
-	
+
+
+	/**
+	 * Exports to HTML with the images embedded in the page instead of written as separate files,
+	 * which goes through a different code path for rotated images.
+	 */
+	public void htmlEmbed() throws JRException
+	{
+		File[] files = getFiles(new File("target/reports"), "jrprint");
+		for (File sourceFile : files)
+		{
+			JasperPrint jasperPrint = (JasperPrint)JRLoader.loadObject(sourceFile);
+
+			File destFile = new File(sourceFile.getParent(), jasperPrint.getName() + ".embedded.html");
+
+			HtmlExporter exporter = new HtmlExporter();
+
+			exporter.setExporterInput(new SimpleExporterInput(jasperPrint));
+			exporter.setExporterOutput(new SimpleHtmlExporterOutput(destFile));
+			SimpleHtmlReportConfiguration configuration = new SimpleHtmlReportConfiguration();
+			configuration.setEmbedImage(true);
+			exporter.setConfiguration(configuration);
+
+			exporter.exportReport();
+
+			System.out.println(destFile);
+		}
+	}
+
+
 	/**
 	 *
 	 */

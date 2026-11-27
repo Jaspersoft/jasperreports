@@ -132,10 +132,9 @@
 * {@link net.sf.jasperreports.barcode4j.BarcodeImageProducer#PROPERTY_PREFIX_IMAGE_PRODUCER net.sf.jasperreports.components.barcode4j.image.producer.&lt;alias&gt;}
 * property at any level. 
 * </p><p>
-* The SVG barcode image producer uses the Barcode4J API to export the barcode to SVG, 
-* then it creates an SVG renderer based on the Batik SVG library. Hence, this option 
-* introduces a dependency on Batik for viewing or exporting a report that includes 
-* barcodes.
+* The SVG barcode image producer uses the Barcode4J API to export the barcode to SVG,
+* then it creates an SVG renderer based on the Batik SVG library, which the JasperReports
+* core library depends on.
 * </p><p> 
 * The rasterized image producer draws the barcode on a PNG image which can be then 
 * displayed in the generated report. This producer uses further properties, set at the same 
