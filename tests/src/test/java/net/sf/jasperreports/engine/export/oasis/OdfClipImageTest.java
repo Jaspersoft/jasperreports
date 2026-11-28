@@ -1,0 +1,353 @@
+/*
+ * JasperReports - Free Java Reporting Library.
+ * Copyright (C) 2001 - 2026 Actian Corporation, a division of HCL Software. All rights reserved.
+ * http://www.jaspersoft.com
+ *
+ * Unless you have purchased a commercial license agreement from Actian,
+ * the following license terms apply:
+ *
+ * This program is part of JasperReports.
+ *
+ * JasperReports is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * JasperReports is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with JasperReports. If not, see <http://www.gnu.org/licenses/>.
+ */
+package net.sf.jasperreports.engine.export.oasis;
+
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.geom.Dimension2D;
+import java.awt.geom.Rectangle2D;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+
+import javax.imageio.ImageIO;
+
+import org.testng.Assert;
+import org.testng.annotations.DataProvider;
+import org.testng.annotations.Test;
+
+import net.sf.jasperreports.engine.JRException;
+import net.sf.jasperreports.engine.JasperPrint;
+import net.sf.jasperreports.engine.JasperReportsContext;
+import net.sf.jasperreports.engine.SimpleJasperReportsContext;
+import net.sf.jasperreports.engine.base.JRBasePrintImage;
+import net.sf.jasperreports.engine.base.JRBasePrintPage;
+import net.sf.jasperreports.engine.type.HorizontalImageAlignEnum;
+import net.sf.jasperreports.engine.type.RotationEnum;
+import net.sf.jasperreports.engine.type.ScaleImageEnum;
+import net.sf.jasperreports.engine.type.VerticalImageAlignEnum;
+import net.sf.jasperreports.engine.util.SimpleDimension2D;
+import net.sf.jasperreports.export.SimpleExporterInput;
+import net.sf.jasperreports.export.SimpleOutputStreamExporterOutput;
+import net.sf.jasperreports.renderers.AbstractRenderToImageAwareRenderer;
+import net.sf.jasperreports.renderers.DimensionRenderable;
+import net.sf.jasperreports.renderers.Graphics2DRenderable;
+import net.sf.jasperreports.renderers.Renderable;
+
+/**
+ * Tests that CLIP and RETAIN_SHAPE images exported to ODT and ODS are shown at the same size and position
+ * whatever the image DPI, and that CLIP images are shown at their natural size.
+ * <p>
+ * The checks are on the outcome rather than on a particular markup. An ODF viewer sizes a PNG with no
+ * resolution of its own at 96 pixels per inch, cuts it by the frame style's fo:clip, measured against
+ * that size, and scales what is left to fill the frame. The test reads the rasters back to find their
+ * pixel size, and computes from them where in the frame the image is shown and at what size.
+ * <p>
+ * Every image is 120 x 80 with 4 padding, so its frame is 112 x 72, or 72 x 112 for a quarter turn,
+ * and its natural size is the fractional 50.6 x 30.3, so that rounding shows.
+ */
+public class OdfClipImageTest
+{
+	private static final double NATURAL_WIDTH = 50.6;
+	private static final double NATURAL_HEIGHT = 30.3;
+
+	private static final int BOX_WIDTH = 120;
+	private static final int BOX_HEIGHT = 80;
+	private static final int PADDING = 4;
+
+	// the resolution at which viewers size the rasters, which carry none
+	private static final double IMAGE_DATA_DPI = 96;
+	// the report DPI, which is the default
+	private static final double REPORT_DPI = 72;
+
+	// in report pixels; lengths are written in inches with 4 decimals, about 0.01 report pixels,
+	// which the crops can magnify a few times
+	private static final double TOLERANCE = 0.05;
+
+	private static final RotationEnum[] ROTATIONS = {RotationEnum.NONE, RotationEnum.LEFT, RotationEnum.RIGHT, RotationEnum.UPSIDE_DOWN};
+	private static final HorizontalImageAlignEnum[] H_ALIGNS = {HorizontalImageAlignEnum.LEFT, HorizontalImageAlignEnum.CENTER, HorizontalImageAlignEnum.RIGHT};
+	private static final VerticalImageAlignEnum[] V_ALIGNS = {VerticalImageAlignEnum.TOP, VerticalImageAlignEnum.MIDDLE, VerticalImageAlignEnum.BOTTOM};
+
+	// the frame that carries the image and its graphic style, the one with the fo:clip
+	private static final Pattern IMAGE_FRAME = Pattern.compile(
+		"<draw:frame [^>]*draw:style-name=\"(G\\d+)\"[^>]*svg:width=\"([-\\d.]+)in\" svg:height=\"([-\\d.]+)in\"[^>]*>\\s*<draw:image\\s+xlink:href=\"([^\"]+)\"");
+	private static final Pattern GRAPHIC_STYLE = Pattern.compile(
+		"<style:style style:name=\"(G\\d+)\"[^>]*>\\s*<style:graphic-properties[^>]*fo:clip=\"rect\\(([^)]*)\\)\"");
+
+	/**
+	 * Black rectangle with a red corner, scaled to the rectangle it is given, as barcode renderers are.
+	 */
+	private static class FractionalSizeRenderer extends AbstractRenderToImageAwareRenderer implements Graphics2DRenderable, DimensionRenderable
+	{
+		private static final long serialVersionUID = 1L;
+
+		@Override
+		public Dimension2D getDimension(JasperReportsContext jasperReportsContext)
+		{
+			return new SimpleDimension2D(NATURAL_WIDTH, NATURAL_HEIGHT);
+		}
+
+		@Override
+		public void render(JasperReportsContext jasperReportsContext, Graphics2D grx, Rectangle2D rectangle)
+		{
+			grx.setColor(Color.BLACK);
+			grx.fill(rectangle);
+			grx.setColor(Color.RED);
+			grx.fill(new Rectangle2D.Double(rectangle.getX(), rectangle.getY(), rectangle.getWidth() / 4, rectangle.getHeight() / 4));
+		}
+	}
+
+	/**
+	 * Where the image is shown inside its frame, and at what size, in report pixels.
+	 */
+	private static class ShownImage
+	{
+		double frameWidth;
+		double frameHeight;
+		double left;
+		double top;
+		double width;
+		double height;
+	}
+
+	@DataProvider
+	public Object[][] formats()
+	{
+		return new Object[][] {
+			{"odt", ScaleImageEnum.CLIP},
+			{"ods", ScaleImageEnum.CLIP},
+			{"odt", ScaleImageEnum.RETAIN_SHAPE},
+			{"ods", ScaleImageEnum.RETAIN_SHAPE},
+		};
+	}
+
+	/**
+	 * At 72 dpi the rasters have a pixel per report pixel, rounded down, and at 300 dpi about 4.2.
+	 * Either way, each image must be shown where and as large as at the other DPI, and a CLIP image
+	 * at its natural size, at one of the three positions its alignment can give.
+	 */
+	@Test(dataProvider = "formats")
+	public void sameAtAnyImageDpi(String format, ScaleImageEnum scaleImage) throws Exception
+	{
+		List<ShownImage> at72 = shownImages(export(format, scaleImage, 72));
+		List<ShownImage> at300 = shownImages(export(format, scaleImage, 300));
+
+		int count = ROTATIONS.length * H_ALIGNS.length * V_ALIGNS.length;
+		Assert.assertEquals(at72.size(), count, "images at 72 dpi");
+		Assert.assertEquals(at300.size(), count, "images at 300 dpi");
+
+		List<String> errors = new ArrayList<>();
+		for (int i = 0; i < count; i++)
+		{
+			ShownImage a = at72.get(i);
+			ShownImage b = at300.get(i);
+			String label = "image " + i;
+
+			check(errors, label + " left at 300 dpi", b.left, a.left);
+			check(errors, label + " top at 300 dpi", b.top, a.top);
+			check(errors, label + " width at 300 dpi", b.width, a.width);
+			check(errors, label + " height at 300 dpi", b.height, a.height);
+
+			if (scaleImage == ScaleImageEnum.CLIP)
+			{
+				for (ShownImage shown : new ShownImage[] {a, b})
+				{
+					String dpi = shown == a ? " at 72 dpi" : " at 300 dpi";
+					check(errors, label + " width" + dpi, shown.width, NATURAL_WIDTH);
+					check(errors, label + " height" + dpi, shown.height, NATURAL_HEIGHT);
+					checkAligned(errors, label + " left" + dpi, shown.left, shown.frameWidth - NATURAL_WIDTH);
+					checkAligned(errors, label + " top" + dpi, shown.top, shown.frameHeight - NATURAL_HEIGHT);
+				}
+			}
+		}
+
+		Assert.assertTrue(errors.isEmpty(), errors.size() + " wrong values in " + format + " " + scaleImage.getName()
+			+ ":\n" + String.join("\n", errors));
+	}
+
+	private Map<String, byte[]> export(String format, ScaleImageEnum scaleImage, int imageDpi) throws JRException
+	{
+		JasperPrint print = new JasperPrint();
+		print.setName("OdfClipImage");
+		print.setPageWidth(H_ALIGNS.length * V_ALIGNS.length * (BOX_WIDTH + 10));
+		print.setPageHeight(ROTATIONS.length * (BOX_HEIGHT + 10));
+
+		JRBasePrintPage page = new JRBasePrintPage();
+		for (int r = 0; r < ROTATIONS.length; r++)
+		{
+			for (int c = 0; c < H_ALIGNS.length * V_ALIGNS.length; c++)
+			{
+				JRBasePrintImage image = new JRBasePrintImage(print.getDefaultStyleProvider());
+				image.setX(c * (BOX_WIDTH + 10));
+				image.setY(r * (BOX_HEIGHT + 10));
+				image.setWidth(BOX_WIDTH);
+				image.setHeight(BOX_HEIGHT);
+				image.getLineBox().setPadding(PADDING);
+				image.setScaleImage(scaleImage);
+				image.setRotation(ROTATIONS[r]);
+				image.setHorizontalImageAlign(H_ALIGNS[c / V_ALIGNS.length]);
+				image.setVerticalImageAlign(V_ALIGNS[c % V_ALIGNS.length]);
+				image.setRenderer(new FractionalSizeRenderer());
+				page.addElement(image);
+			}
+		}
+		print.addPage(page);
+
+		SimpleJasperReportsContext context = new SimpleJasperReportsContext();
+		context.setProperty(Renderable.PROPERTY_IMAGE_DPI, String.valueOf(imageDpi));
+
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		if ("odt".equals(format))
+		{
+			JROdtExporter exporter = new JROdtExporter(context);
+			exporter.setExporterInput(new SimpleExporterInput(print));
+			exporter.setExporterOutput(new SimpleOutputStreamExporterOutput(out));
+			exporter.exportReport();
+		}
+		else
+		{
+			JROdsExporter exporter = new JROdsExporter(context);
+			exporter.setExporterInput(new SimpleExporterInput(print));
+			exporter.setExporterOutput(new SimpleOutputStreamExporterOutput(out));
+			exporter.exportReport();
+		}
+
+		return unzip(out.toByteArray());
+	}
+
+	/**
+	 * The images in document order, which is the same at any image DPI.
+	 */
+	private static List<ShownImage> shownImages(Map<String, byte[]> files) throws IOException
+	{
+		String content = new String(files.get("content.xml"), StandardCharsets.UTF_8);
+
+		// graphic styles may be written to either part
+		Map<String, double[]> clips = new HashMap<>();
+		for (String part : new String[] {"content.xml", "styles.xml"})
+		{
+			Matcher style = GRAPHIC_STYLE.matcher(new String(files.get(part), StandardCharsets.UTF_8));
+			while (style.find())
+			{
+				String[] values = style.group(2).split(",");
+				double[] clip = new double[values.length];
+				for (int i = 0; i < values.length; i++)
+				{
+					String value = values[i].trim();
+					Assert.assertTrue(value.endsWith("in"), "unexpected fo:clip length " + value);
+					clip[i] = Double.parseDouble(value.substring(0, value.length() - 2));
+				}
+				clips.put(style.group(1), clip);
+			}
+		}
+
+		List<ShownImage> shownImages = new ArrayList<>();
+		Matcher frame = IMAGE_FRAME.matcher(content);
+		while (frame.find())
+		{
+			double[] clip = clips.get(frame.group(1));
+			Assert.assertNotNull(clip, "no fo:clip in graphic style " + frame.group(1));
+			byte[] data = files.get(frame.group(4));
+			Assert.assertNotNull(data, "no image file " + frame.group(4));
+			BufferedImage raster = ImageIO.read(new ByteArrayInputStream(data));
+			Assert.assertNotNull(raster, "unreadable raster " + frame.group(4));
+
+			// all in inches: the frame, the raster at the viewer's resolution, and the fo:clip insets (top, right, bottom, left)
+			double frameWidth = Double.parseDouble(frame.group(2));
+			double frameHeight = Double.parseDouble(frame.group(3));
+			double rasterWidth = raster.getWidth() / IMAGE_DATA_DPI;
+			double rasterHeight = raster.getHeight() / IMAGE_DATA_DPI;
+			double scaleX = frameWidth / (rasterWidth - clip[3] - clip[1]);
+			double scaleY = frameHeight / (rasterHeight - clip[0] - clip[2]);
+
+			ShownImage shown = new ShownImage();
+			shown.frameWidth = frameWidth * REPORT_DPI;
+			shown.frameHeight = frameHeight * REPORT_DPI;
+			shown.left = - clip[3] * scaleX * REPORT_DPI;
+			shown.top = - clip[0] * scaleY * REPORT_DPI;
+			shown.width = rasterWidth * scaleX * REPORT_DPI;
+			shown.height = rasterHeight * scaleY * REPORT_DPI;
+			shownImages.add(shown);
+		}
+		return shownImages;
+	}
+
+	private static Map<String, byte[]> unzip(byte[] zip) throws JRException
+	{
+		Map<String, byte[]> files = new HashMap<>();
+		try (ZipInputStream zipIn = new ZipInputStream(new ByteArrayInputStream(zip)))
+		{
+			ZipEntry entry;
+			while ((entry = zipIn.getNextEntry()) != null)
+			{
+				ByteArrayOutputStream data = new ByteArrayOutputStream();
+				byte[] buffer = new byte[8192];
+				int read;
+				while ((read = zipIn.read(buffer)) > 0)
+				{
+					data.write(buffer, 0, read);
+				}
+				files.put(entry.getName(), data.toByteArray());
+			}
+		}
+		catch (IOException e)
+		{
+			throw new JRException(e);
+		}
+		return files;
+	}
+
+	/**
+	 * Checks that an offset is one of the three an alignment gives: none, half the leftover space, or all of it.
+	 */
+	private static void checkAligned(List<String> errors, String what, double actual, double leftover)
+	{
+		for (double factor : new double[] {0, 0.5, 1})
+		{
+			if (Math.abs(actual - factor * leftover) <= TOLERANCE)
+			{
+				return;
+			}
+		}
+		errors.add(String.format("%s: %.2f, expected 0, %.2f or %.2f", what, actual, leftover / 2, leftover));
+	}
+
+	private static void check(List<String> errors, String what, double actual, double expected)
+	{
+		if (Math.abs(actual - expected) > TOLERANCE)
+		{
+			errors.add(String.format("%s: %.2f, expected %.2f", what, actual, expected));
+		}
+	}
+}

@@ -48,8 +48,10 @@ import net.sf.jasperreports.engine.export.JRExporterGridCell;
 import net.sf.jasperreports.engine.export.JRHyperlinkProducer;
 import net.sf.jasperreports.engine.export.zip.FileBufferedZipEntry;
 import net.sf.jasperreports.engine.type.ImageTypeEnum;
+import net.sf.jasperreports.engine.util.ImageUtil;
 import net.sf.jasperreports.engine.util.JRStyledText;
 import net.sf.jasperreports.engine.util.JRTypeSniffer;
+import net.sf.jasperreports.engine.util.Pair;
 import net.sf.jasperreports.renderers.DataRenderable;
 import net.sf.jasperreports.renderers.Renderable;
 import net.sf.jasperreports.renderers.RenderersCache;
@@ -74,7 +76,7 @@ public abstract class DocumentBuilder
 	/**
 	 *
 	 */
-	protected final Map<String, String> rendererToImagePathMap = new HashMap<>();
+	protected final Map<String, Pair<String, Dimension>> rendererToImagePathMap = new HashMap<>();
 	protected final RenderersCache renderersCache = new RenderersCache(getJasperReportsContext());
 	protected final OasisZip oasisZip;
 	
@@ -201,9 +203,10 @@ public abstract class DocumentBuilder
 	}
 
 	/**
-	 *
+	 * Writes the image to the package, unless already written, and returns its path in the package
+	 * and the pixel size of the image data written; the pixel size is null when it cannot be read.
 	 */
-	protected String getImagePath(
+	protected Pair<String, Dimension> getImagePath(
 		Renderable renderer, 
 		Dimension dimension, 
 		Color backcolor, 
@@ -212,7 +215,7 @@ public abstract class DocumentBuilder
 		RenderersCache imageRenderersCache
 		) throws JRException
 	{
-		String imagePath = null;
+		Pair<String, Dimension> imagePath = null;
 		
 //		if (isLazy)  // honouring lazy images in ods/odt is unlike any other export except html and xml
 //		{
@@ -258,7 +261,7 @@ public abstract class DocumentBuilder
 					);
 
 				String imageName = DocumentBuilder.getImageName(imageIndex);
-				imagePath = "Pictures/" + imageName;
+				imagePath = new Pair<>("Pictures/" + imageName, ImageUtil.getPixelSize(data));
 
 				if (imageRenderer == renderer)
 				{

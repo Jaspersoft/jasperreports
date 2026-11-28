@@ -37,9 +37,10 @@ import net.sf.jasperreports.engine.util.JRPenUtil;
 public class GraphicStyle extends Style
 {
 	/**
-	 * The ratio of 72 dpi to 96 dpi
+	 * The resolution at which viewers size an image whose data does not state one, such as the PNGs
+	 * the exporters render; fo:clip lengths are measured against the image's size at that resolution.
 	 */
-	public static final Double DPI_RATIO = 72.0/96.0;
+	private static final int IMAGE_DATA_DPI = 96;
 	
 	/**
 	 *
@@ -60,7 +61,7 @@ public class GraphicStyle extends Style
 
 
 	/**
-	 *
+	 * The crop values are in pixels of the image data, and only apply to images.
 	 */
 	public GraphicStyle(
 			WriterHelper styleWriter, 
@@ -118,13 +119,13 @@ public class GraphicStyle extends Style
 		if (element instanceof JRPrintImage)
 		{
 			clip = " fo:clip=\"rect("
-				+ LengthUtil.inchFloor4Dec(cropTop * DPI_RATIO, reportDpi)
+				+ LengthUtil.inchFloor4Dec(cropTop, IMAGE_DATA_DPI)
 				+ "in,"
-				+ LengthUtil.inchFloor4Dec(cropRight * DPI_RATIO, reportDpi)
+				+ LengthUtil.inchFloor4Dec(cropRight, IMAGE_DATA_DPI)
 				+ "in,"
-				+ LengthUtil.inchFloor4Dec(cropBottom * DPI_RATIO, reportDpi)
+				+ LengthUtil.inchFloor4Dec(cropBottom, IMAGE_DATA_DPI)
 				+ "in,"
-				+ LengthUtil.inchFloor4Dec(cropLeft * DPI_RATIO, reportDpi)
+				+ LengthUtil.inchFloor4Dec(cropLeft, IMAGE_DATA_DPI)
 				+ "in)\"";
 		}
 	}
