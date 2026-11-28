@@ -110,6 +110,7 @@ import net.sf.jasperreports.engine.util.JRStyledText;
 import net.sf.jasperreports.engine.util.JRTextAttribute;
 import net.sf.jasperreports.engine.util.JRTypeSniffer;
 import net.sf.jasperreports.engine.util.Pair;
+import net.sf.jasperreports.engine.util.SimpleDimension2D;
 import net.sf.jasperreports.engine.util.StyledTextListWriter;
 import net.sf.jasperreports.engine.util.StyledTextWriteContext;
 import net.sf.jasperreports.export.AccessibilityUtil;
@@ -1177,7 +1178,8 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 				new InternalImageProcessor(
 					image,
 					isLazy,
-					!useBackgroundImage && scaleImage != ScaleImageEnum.FILL_FRAME && !isLazy,
+					// background images need the natural size only for CLIP, which writes it as the background-size
+					!isLazy && scaleImage != ScaleImageEnum.FILL_FRAME && (!useBackgroundImage || scaleImage == ScaleImageEnum.CLIP),
 					cell,
 					availableImageWidth,
 					availableImageHeight
@@ -1204,8 +1206,9 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 				{
 					int width = availableImageWidth;
 					int height = availableImageHeight;
-					int translateX = 0;
-					int translateY = 0;
+					// fractional, so that a quarter turn box stays centered when the sides differ by an odd number
+					float translateX = 0;
+					float translateY = 0;
 					int angle = 0;
 					String backgroundSize = null;
 					
@@ -1214,14 +1217,14 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 						case LEFT:
 							width = availableImageHeight;
 							height = availableImageWidth;
-							translateX = (availableImageWidth - availableImageHeight) / 2;
+							translateX = (availableImageWidth - availableImageHeight) / 2f;
 							translateY = - translateX;
 							angle = -90;
 							break;
 						case RIGHT:
 							width = availableImageHeight;
 							height = availableImageWidth;
-							translateX = (availableImageWidth - availableImageHeight) / 2;
+							translateX = (availableImageWidth - availableImageHeight) / 2f;
 							translateY = - translateX;
 							angle = 90;
 							break;
@@ -1242,7 +1245,13 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 						}
 						case CLIP :
 						{
-							backgroundSize = "auto";
+							// the natural size, in the same units as the box; a raster's own size is its pixel size,
+							// which differs from the natural size when the image DPI is not the report DPI
+							Dimension2D clipSize = getClipImageSize(renderer, imageProcessorResult.dimension);
+							backgroundSize =
+								clipSize == null
+								? "auto"
+								: toSizeUnit((float)clipSize.getWidth()) + " " + toSizeUnit((float)clipSize.getHeight());
 							break;
 						}
 						case RETAIN_SHAPE :
@@ -1252,8 +1261,9 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 						}
 					}
 					
-					writer.write("<div style=\"width: " + width + "px; height: " + height + "px; position: absolute; overflow: hidden; "
-						+ "left: " + translateX + "px;top: " + translateY + "px; transform: rotate(" + angle + "deg);\">");
+					// in the exporter's size unit, with the zoom applied, like the cell around it
+					writer.write("<div style=\"width: " + toSizeUnit(width) + "; height: " + toSizeUnit(height) + "; position: absolute; overflow: hidden; "
+						+ "left: " + toSizeUnit(translateX) + ";top: " + toSizeUnit(translateY) + "; transform: rotate(" + angle + "deg);\">");
 					if (imageProcessorResult.isEmbededSvgData)
 					{
 						// embedded SVG data is markup, not a URL, so it cannot go into a CSS url();
@@ -1316,9 +1326,9 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 								normalHeight = dimension.getHeight();
 	
 								writer.write(" viewBox=\"");
-								writer.write(String.valueOf((int)(ImageUtil.getXAlignFactor(image) * (normalWidth - availableImageWidth))));
+								writer.write(String.valueOf(ImageUtil.getXAlignFactor(image) * (normalWidth - availableImageWidth)));
 								writer.write(" ");
-								writer.write(String.valueOf((int)(ImageUtil.getYAlignFactor(image) * (normalHeight - availableImageHeight))));
+								writer.write(String.valueOf(ImageUtil.getYAlignFactor(image) * (normalHeight - availableImageHeight)));
 								writer.write(" ");
 								writer.write(String.valueOf(availableImageWidth));
 								writer.write(" ");
@@ -1404,61 +1414,33 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 						}
 						case CLIP :
 						{
-							int positionLeft;
-							int positionTop;
+							float positionLeft = 0;
+							float positionTop = 0;
 							
-							HorizontalImageAlignEnum horizontalAlign = image.getHorizontalImageAlign();
-							VerticalImageAlignEnum verticalAlign = image.getVerticalImageAlign();
-							if (  
-								isLazy
-								|| (horizontalAlign == HorizontalImageAlignEnum.LEFT && verticalAlign == VerticalImageAlignEnum.TOP)
-								)
+							// null for lazy images, whose natural size is not known; the browser shows them
+							// at their own size, top left aligned, and clips them with the div around
+							Dimension2D clipSize = getClipImageSize(renderer, imageProcessorResult.dimension);
+							if (clipSize != null)
 							{
-								// no need to compute anything
-								positionLeft = 0;
-								positionTop = 0;
-							}
-							else
-							{
-								double normalWidth = availableImageWidth;
-								double normalHeight = availableImageHeight;
-
-								Dimension2D dimension = imageProcessorResult.dimension;
-								if (dimension != null)
-								{
-									normalWidth = dimension.getWidth();
-									normalHeight = dimension.getHeight();
-								}
-								
-								ExifOrientationEnum exifOrientation = ExifOrientationEnum.NORMAL;
-								
-								DataRenderable dataRenderable = renderer instanceof DataRenderable ? (DataRenderable)renderer : null;
-								if (dataRenderable != null)
-								{
-									exifOrientation = ImageUtil.getExifOrientation(dataRenderable.getData(getJasperReportsContext()));
-								}
-								
-								if (
-									ExifOrientationEnum.LEFT == exifOrientation
-									|| ExifOrientationEnum.RIGHT == exifOrientation
-									)
-								{
-									double t = normalWidth;
-									normalWidth = normalHeight;
-									normalHeight = t;
-								}
-
 								// these calculations assume that the image td does not stretch due to other cells.
 								// when that happens, the image will not be properly aligned.
-								positionLeft = (int) (ImageUtil.getXAlignFactor(horizontalAlign) * (availableImageWidth - normalWidth));
-								positionTop = (int) (ImageUtil.getYAlignFactor(verticalAlign) * (availableImageHeight - normalHeight));
+								positionLeft = (float)(ImageUtil.getXAlignFactor(image.getHorizontalImageAlign()) * (availableImageWidth - clipSize.getWidth()));
+								positionTop = (float)(ImageUtil.getYAlignFactor(image.getVerticalImageAlign()) * (availableImageHeight - clipSize.getHeight()));
 							}
 							
 							writer.write(" style=\"position: absolute; left:");
 							writer.write(toSizeUnit(positionLeft));
 							writer.write("; top: ");
 							writer.write(toSizeUnit(positionTop));
-							// not setting width, height and clip as it doesn't seem needed plus it fixes clip for lazy images
+							if (clipSize != null)
+							{
+								// a raster's own size is its pixel size, which differs from the natural size
+								// when the image DPI is not the report DPI, or when the natural size is fractional
+								writer.write("; width: ");
+								writer.write(toSizeUnit((float)clipSize.getWidth()));
+								writer.write("; height: ");
+								writer.write(toSizeUnit((float)clipSize.getHeight()));
+							}
 							writer.write(";\"");
 
 							break;
@@ -1566,6 +1548,36 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 
 
 	/**
+	 * Returns the size a CLIP image is shown at: its natural size, with width and height swapped when
+	 * its EXIF orientation is a quarter turn, since browsers apply that orientation to the image.
+	 * Returns null when the natural size is not known, as for lazy images.
+	 */
+	private Dimension2D getClipImageSize(Renderable renderer, Dimension2D dimension) throws JRException
+	{
+		if (dimension == null)
+		{
+			return null;
+		}
+
+		ExifOrientationEnum exifOrientation = ExifOrientationEnum.NORMAL;
+		if (renderer instanceof DataRenderable)
+		{
+			exifOrientation = ImageUtil.getExifOrientation(((DataRenderable)renderer).getData(getJasperReportsContext()));
+		}
+
+		if (
+			ExifOrientationEnum.LEFT == exifOrientation
+			|| ExifOrientationEnum.RIGHT == exifOrientation
+			)
+		{
+			return new SimpleDimension2D(dimension.getHeight(), dimension.getWidth());
+		}
+
+		return dimension;
+	}
+
+
+	/**
 	 * Writes embedded SVG data inline, inside the rotated box of the background image path,
 	 * producing the same layout as the background-size and background-position used there for image URLs.
 	 */
@@ -1577,11 +1589,9 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 		int height
 		) throws IOException
 	{
-		writer.write("<svg style=\"display: block;\" width=\"");
-		writer.write(String.valueOf(width));
-		writer.write("\" height=\"");
-		writer.write(String.valueOf(height));
-		writer.write("\"");
+		// filling the box rather than sized in CSS px, as the box is in the exporter's size unit, with the zoom applied;
+		// the viewBox below is in report pixels and gets scaled to the box
+		writer.write("<svg style=\"display: block;\" width=\"100%\" height=\"100%\"");
 
 		Dimension2D dimension = imageProcessorResult.dimension;
 		if (dimension != null)
@@ -1593,9 +1603,9 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 			{
 				// natural size, positioned by the alignment, like background-size: auto
 				writer.write(" viewBox=\"");
-				writer.write(String.valueOf((int)(ImageUtil.getXAlignFactor(image) * (normalWidth - width))));
+				writer.write(String.valueOf(ImageUtil.getXAlignFactor(image) * (normalWidth - width)));
 				writer.write(" ");
-				writer.write(String.valueOf((int)(ImageUtil.getYAlignFactor(image) * (normalHeight - height))));
+				writer.write(String.valueOf(ImageUtil.getYAlignFactor(image) * (normalHeight - height)));
 				writer.write(" ");
 				writer.write(String.valueOf(width));
 				writer.write(" ");
