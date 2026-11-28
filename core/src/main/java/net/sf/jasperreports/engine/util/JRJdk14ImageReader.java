@@ -29,6 +29,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 import javax.imageio.ImageIO;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 
 import net.sf.jasperreports.engine.JRException;
 
@@ -48,7 +49,9 @@ public class JRJdk14ImageReader implements JRImageReader
 		Image image = null;
 		try
 		{
-			image = ImageIO.read(bais);
+			// a plain stream would make ImageIO cache the data in a temporary file, which is much slower than caching it in memory;
+			// the memory cached stream holds nothing but memory, so it is left to ImageIO.read to close it
+			image = ImageIO.read(new MemoryCacheImageInputStream(bais));
 		}
 		catch (Exception e)
 		{

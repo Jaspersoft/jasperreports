@@ -28,6 +28,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 
 import javax.imageio.ImageIO;
+import javax.imageio.stream.ImageOutputStream;
+import javax.imageio.stream.MemoryCacheImageOutputStream;
 
 import net.sf.jasperreports.engine.JRException;
 import net.sf.jasperreports.engine.type.ImageTypeEnum;
@@ -74,9 +76,11 @@ public class JRJdk14ImageEncoder extends JRAbstractImageEncoder
 		boolean success = false;
 		ByteArrayOutputStream baos = new ByteArrayOutputStream();
 		
-		try
+		// a plain stream would make ImageIO cache the output in a temporary file, which is much slower than caching it in memory;
+		// closing the image stream flushes the cached output into the byte array stream
+		try (ImageOutputStream output = new MemoryCacheImageOutputStream(baos))
 		{
-			success = ImageIO.write(bi, formatName, baos);
+			success = ImageIO.write(bi, formatName, output);
 		}
 		catch (IOException e)
 		{
