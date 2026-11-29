@@ -33,9 +33,12 @@ import java.io.IOException;
 import java.io.NotSerializableException;
 import java.io.ObjectOutputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
-import org.testng.SkipException;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
@@ -83,15 +86,70 @@ public class BarbecueRendererSerializationTest
 
 	private static final String[] APPLICATION_IDENTIFIERS = {null, "00", "01"};
 
+	/**
+	 * Types whose legacy renderer could never be serialized, because the barcode holds
+	 * a non serializable net.sourceforge.barbecue.twod.pdf417.PDF417Module.
+	 * No old prints containing them can exist, so there is nothing to deserialize.
+	 */
+	private static final Set<String> LEGACY_NOT_SERIALIZABLE = new HashSet<>(Arrays.asList(
+			"PDF417"));
+
+	/**
+	 * Types whose legacy renderer could not be serialized once the barcode was sized:
+	 * besides the {@link #LEGACY_NOT_SERIALIZABLE} ones, the Code 128 based barcodes,
+	 * which keep a non serializable net.sourceforge.barbecue.linear.code128.CharBuffer after sizing.
+	 */
+	private static final Set<String> LEGACY_SIZED_NOT_SERIALIZABLE = new HashSet<>(Arrays.asList(
+			"PDF417", "Code128", "Code128A", "Code128B", "Code128C", "EAN128", "GlobalTradeItemNumber",
+			"SCC14ShippingCode", "ShipmentIdentificationNumber", "SSCC18", "UCC128", "USPS"));
+
+	private static Object[][] typesExcept(Set<String> excluded)
+	{
+		List<Object[]> data = new ArrayList<>();
+		for (String type : TYPES)
+		{
+			if (!excluded.contains(type))
+			{
+				data.add(new Object[] {type});
+			}
+		}
+		return data.toArray(new Object[data.size()][]);
+	}
+
 	@DataProvider
 	public Object[][] barcodeTypes()
 	{
-		Object[][] data = new Object[TYPES.length][];
-		for (int i = 0; i < TYPES.length; i++)
+		return typesExcept(Collections.emptySet());
+	}
+
+	@DataProvider
+	public Object[][] legacySerializableTypes()
+	{
+		return typesExcept(LEGACY_NOT_SERIALIZABLE);
+	}
+
+	@DataProvider
+	public Object[][] legacySizedSerializableTypes()
+	{
+		return typesExcept(LEGACY_SIZED_NOT_SERIALIZABLE);
+	}
+
+	@DataProvider
+	public Object[][] legacyNotSerializableTypes()
+	{
+		List<Object[]> data = new ArrayList<>();
+		for (String type : TYPES)
 		{
-			data[i] = new Object[] {TYPES[i]};
+			if (LEGACY_NOT_SERIALIZABLE.contains(type))
+			{
+				data.add(new Object[] {type, false});
+			}
+			if (LEGACY_SIZED_NOT_SERIALIZABLE.contains(type))
+			{
+				data.add(new Object[] {type, true});
+			}
 		}
-		return data;
+		return data.toArray(new Object[data.size()][]);
 	}
 
 	/**
@@ -133,21 +191,17 @@ public class BarbecueRendererSerializationTest
 		return bytesOut.toByteArray();
 	}
 
-	/**
-	 * Serializes a legacy renderer, skipping the test for barcode types that were never serializable.
-	 */
-	private static byte[] serializeLegacy(BarbecueRendererImpl renderer) throws IOException
+	private static BarbecueRendererImpl createLegacyRenderer(JasperReportsContext jasperReportsContext, String type, boolean sized)
 	{
-		try
+		BarbecueRendererImpl renderer = new BarbecueRendererImpl(BarcodeProviders.createBarcode(createBarcodeInfo(type)));
+		renderer.setRotation(RotationEnum.RIGHT);
+		if (sized)
 		{
-			return serialize(renderer);
+			renderer.getDimension(jasperReportsContext);
 		}
-		catch (NotSerializableException e)
-		{
-			throw new SkipException("barcode type not serializable with the legacy renderer: " + e.getMessage());
-		}
+		return renderer;
 	}
-	
+
 	private static Object deserialize(JasperReportsContext jasperReportsContext, byte[] data)
 			throws IOException, ClassNotFoundException
 	{
@@ -192,10 +246,28 @@ public class BarbecueRendererSerializationTest
 		assertRenders(jasperReportsContext, dimension, deserialized);
 	}
 
-	@Test(dataProvider = "barcodeTypes")
+	/**
+	 * Checks that the types left out of the legacy renderer tests are exactly those that cannot be serialized.
+	 */
+	@Test(dataProvider = "legacyNotSerializableTypes")
+	public void legacyRendererNotSerializable(String type, boolean sized) throws IOException
+	{
+		BarbecueRendererImpl renderer = createLegacyRenderer(DefaultJasperReportsContext.getInstance(), type, sized);
+		try
+		{
+			serialize(renderer);
+			assert false : "the legacy renderer serialized, remove " + type + " from the not serializable types";
+		}
+		catch (NotSerializableException e)
+		{
+			// expected
+		}
+	}
+
+	@Test(dataProvider = "legacySerializableTypes")
 	public void legacyRendererRejectedByDefault(String type) throws IOException, ClassNotFoundException
 	{
-		byte[] data = serializeLegacy(new BarbecueRendererImpl(BarcodeProviders.createBarcode(createBarcodeInfo(type))));
+		byte[] data = serialize(createLegacyRenderer(DefaultJasperReportsContext.getInstance(), type, false));
 
 		try
 		{
@@ -211,7 +283,7 @@ public class BarbecueRendererSerializationTest
 	/**
 	 * Legacy renderer as serialized right after the report is filled.
 	 */
-	@Test(dataProvider = "barcodeTypes")
+	@Test(dataProvider = "legacySerializableTypes")
 	public void legacyRendererWhitelisted(String type) throws IOException, ClassNotFoundException, JRException
 	{
 		assertLegacyRendererWhitelisted(type, false);
@@ -221,7 +293,7 @@ public class BarbecueRendererSerializationTest
 	 * Legacy renderer as serialized after the barcode was sized, for instance when the report was exported.
 	 * Sizing the barcode adds a java.awt.Dimension to the serialized object graph.
 	 */
-	@Test(dataProvider = "barcodeTypes")
+	@Test(dataProvider = "legacySizedSerializableTypes")
 	public void legacySizedRendererWhitelisted(String type) throws IOException, ClassNotFoundException, JRException
 	{
 		assertLegacyRendererWhitelisted(type, true);
@@ -233,13 +305,8 @@ public class BarbecueRendererSerializationTest
 		jasperReportsContext.setProperty(DeserializationClassFilter.PROPERTY_PREFIX_CLASS_WHITELIST + "legacy.barbecue",
 				LEGACY_WHITELIST);
 
-		BarbecueRendererImpl renderer = new BarbecueRendererImpl(BarcodeProviders.createBarcode(createBarcodeInfo(type)));
-		renderer.setRotation(RotationEnum.RIGHT);
-		if (sized)
-		{
-			renderer.getDimension(jasperReportsContext);
-		}
-		byte[] data = serializeLegacy(renderer);
+		BarbecueRendererImpl renderer = createLegacyRenderer(jasperReportsContext, type, sized);
+		byte[] data = serialize(renderer);
 		Dimension2D dimension = renderer.getDimension(jasperReportsContext);
 
 		BarbecueRendererImpl deserialized = (BarbecueRendererImpl) deserialize(jasperReportsContext, data);
