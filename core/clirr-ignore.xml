@@ -3,4 +3,15 @@
 		<className>net/sf/jasperreports/renderers/AwtComponentRendererImpl</className>
 		<differenceType>8001</differenceType>
 	</difference>
+	<difference>
+		<className>net/sf/jasperreports/engine/export/oasis/DocumentBuilder</className>
+		<differenceType>7006</differenceType>
+		<method>*getImagePath(net.sf.jasperreports.renderers.Renderable, java.awt.Dimension, java.awt.Color, net.sf.jasperreports.engine.export.JRExporterGridCell, net.sf.jasperreports.renderers.RenderersCache)</method>
+		<to>net.sf.jasperreports.engine.util.Pair</to>
+	</difference>
+	<difference>
+		<className>net/sf/jasperreports/engine/export/oasis/GraphicStyle</className>
+		<differenceType>6001</differenceType>
+		<field>DPI_RATIO</field>
+	</difference>
 </differences>
