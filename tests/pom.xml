@@ -66,6 +66,13 @@
 			<scope>test</scope>
 		</dependency>
 		<dependency>
+			<!-- optional in core; JPEG EXIF orientation is only read when it is present -->
+			<groupId>com.drewnoakes</groupId>
+			<artifactId>metadata-extractor</artifactId>
+			<version>${metadata-extractor.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
 			<groupId>net.sf.jasperreports</groupId>
 			<artifactId>jasperreports-data-adapters</artifactId>
 			<version>${revision}</version>
@@ -180,6 +187,8 @@
 						<dependency>net.sf.jasperreports:jasperreports-groovy</dependency>
 						<dependency>org.apache.logging.log4j:log4j-core</dependency>
 						<dependency>org.apache.logging.log4j:log4j-jcl</dependency>
+						<!-- looked up by core at runtime to read JPEG EXIF orientation -->
+						<dependency>com.drewnoakes:metadata-extractor</dependency>
 					</ignoredUnusedDeclaredDependencies>
 				</configuration>
 				<executions>
