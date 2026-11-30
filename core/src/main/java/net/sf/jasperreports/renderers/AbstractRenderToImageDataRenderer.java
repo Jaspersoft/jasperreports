@@ -25,8 +25,8 @@ package net.sf.jasperreports.renderers;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.Rectangle;
 import java.awt.geom.Dimension2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 
 import net.sf.jasperreports.engine.JRConstants;
@@ -80,24 +80,34 @@ public abstract class AbstractRenderToImageDataRenderer extends AbstractRenderTo
 		// size of the element rather than from a fixed resolution
 		double scale = dpi / (double)getReportDpi();
 		
+		double width = dimension.getWidth();
+		double height = dimension.getHeight();
+		
+		int rasterWidth = (int) Math.round(scale * width);
+		int rasterHeight = (int) Math.round(scale * height);
+		
 		BufferedImage bi =
 			new BufferedImage(
-				(int) (scale * dimension.getWidth()),
-				(int) (scale * dimension.getHeight()),
+				rasterWidth,
+				rasterHeight,
 				BufferedImage.TYPE_INT_ARGB // always produce PNGs with transparency
 				);
 
 		Graphics2D g = createGraphics(bi);
 		try
 		{
-			g.scale(scale, scale);
+			// the raster has a whole number of pixels, so it can't match the natural size exactly;
+			// scaling each axis to the rounded raster size makes the drawing, done at the natural size,
+			// fill every pixel, so the image comes out at its natural size wherever it is shown at that size
+			g.scale(rasterWidth / width, rasterHeight / height);
+			Rectangle2D rectangle = new Rectangle2D.Double(0, 0, width, height);
 			Color backcolor = getBackcolor();
 			if (backcolor != null)
 			{
 				g.setColor(backcolor);
-				g.fillRect(0, 0, (int)dimension.getWidth(), (int)dimension.getHeight());
+				g.fill(rectangle);
 			}
-			render(jasperReportsContext, g, new Rectangle((int)dimension.getWidth(), (int)dimension.getHeight()));
+			render(jasperReportsContext, g, rectangle);
 		}
 		finally
 		{
