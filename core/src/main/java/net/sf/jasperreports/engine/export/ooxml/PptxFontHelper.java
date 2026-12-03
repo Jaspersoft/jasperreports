@@ -28,6 +28,7 @@ import java.io.Writer;
 import net.sf.jasperreports.engine.JasperReportsContext;
 import net.sf.jasperreports.engine.export.zip.FileBufferedZip;
 import net.sf.jasperreports.engine.fonts.FontFace;
+import net.sf.jasperreports.engine.util.JRStringUtil;
 
 /**
  * @author Sanda Zaharia(shertage@users.sourceforge.net)
@@ -69,7 +70,7 @@ public class PptxFontHelper extends BaseFontHelper
 	@Override
 	protected String getStartFontTag(String fontName)
 	{
-		return "  <p:embeddedFont>\n    <p:font typeface=\"" + fontName + "\"/>\n"; 
+		return "  <p:embeddedFont>\n    <p:font typeface=\"" + JRStringUtil.xmlEncode(fontName) + "\"/>\n"; 
 	}
 	
 	@Override

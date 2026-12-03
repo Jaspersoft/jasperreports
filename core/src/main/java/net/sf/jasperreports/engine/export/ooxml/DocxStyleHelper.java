@@ -32,6 +32,7 @@ import net.sf.jasperreports.engine.JRDefaultStyleProvider;
 import net.sf.jasperreports.engine.JRStyle;
 import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.design.JRDesignStyle;
+import net.sf.jasperreports.engine.util.JRStringUtil;
 import net.sf.jasperreports.export.ExporterInput;
 import net.sf.jasperreports.export.ExporterInputItem;
 
@@ -141,19 +142,21 @@ public class DocxStyleHelper extends BaseHelper
 	private void exportHeader(JRDefaultStyleProvider defaultStyleProvider, JRStyle style)
 	{
 		//write(" <w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"" + style.getName() + "\">\n");
-		write(" <w:style w:type=\"paragraph\" w:styleId=\"" + style.getName() + "\"");
+		// style names come from the report template and may contain characters that need XML encoding
+		String styleName = JRStringUtil.xmlEncode(style.getName());
+		write(" <w:style w:type=\"paragraph\" w:styleId=\"" + styleName + "\"");
 		if (style.isDefault())
 		{
 			write(" w:default=\"1\"");
 		}
 		write(">\n");
-		write("  <w:name w:val=\"" + style.getName() + "\" />\n");
+		write("  <w:name w:val=\"" + styleName + "\" />\n");
 		write("  <w:qFormat />\n");
 		JRStyle baseStyle =  defaultStyleProvider.getStyleResolver().getBaseStyle(style);
 		String styleNameReference = baseStyle == null ? null : baseStyle.getName(); //javadoc says getStyleNameReference is not supposed to work for print elements
 		if (styleNameReference != null)
 		{
-			write("  <w:basedOn w:val=\"" + styleNameReference + "\" />\n");
+			write("  <w:basedOn w:val=\"" + JRStringUtil.xmlEncode(styleNameReference) + "\" />\n");
 		}
 	}
 	

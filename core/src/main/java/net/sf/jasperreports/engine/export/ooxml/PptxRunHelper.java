@@ -262,7 +262,8 @@ public class PptxRunHelper extends BaseHelper
 //			|| (valuePosture != null && !valuePosture.equals(oldValuePosture))
 //			)
 //		{
-			String fontName = pptxFontHelper.resolveFontFamily(attrs, locale);
+			// the font family can come from styled text markup, so it needs to be XML encoded
+			String fontName = JRStringUtil.xmlEncode(pptxFontHelper.resolveFontFamily(attrs, locale));
 			write("        <a:latin typeface=\"" + fontName + "\"/>\n");
 			write("        <a:ea typeface=\"" + fontName + "\"/>\n");
 			write("        <a:cs typeface=\"" + fontName + "\"/>\n");

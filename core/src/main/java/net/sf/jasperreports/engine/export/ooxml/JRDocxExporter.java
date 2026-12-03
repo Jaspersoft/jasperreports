@@ -1913,7 +1913,7 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 			String localType = (HyperlinkTypeEnum.LOCAL_ANCHOR == link.getHyperlinkType() || 
 					HyperlinkTypeEnum.LOCAL_PAGE == link.getHyperlinkType()) ? "\\l " : "";
 					
-			crtDocHelper.write("<w:r><w:instrText xml:space=\"preserve\"> HYPERLINK " + localType +"\"" + JRStringUtil.xmlEncode(href,invalidCharReplacement) + "\"");
+			crtDocHelper.write("<w:r><w:instrText xml:space=\"preserve\"> HYPERLINK " + localType +"\"" + JRStringUtil.xmlEncode(escapeFieldUrl(href),invalidCharReplacement) + "\"");
 
 			String target = getHyperlinkTarget(link);//FIXMETARGET
 			if (target != null)
@@ -1924,7 +1924,7 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 			String tooltip = link.getHyperlinkTooltip(); 
 			if (tooltip != null)
 			{
-				crtDocHelper.write(" \\o \"" + JRStringUtil.xmlEncode(tooltip, invalidCharReplacement) + "\"");
+				crtDocHelper.write(" \\o \"" + JRStringUtil.xmlEncode(escapeFieldArgument(tooltip), invalidCharReplacement) + "\"");
 			}
 
 			crtDocHelper.write(" </w:instrText></w:r>\n");
@@ -1934,6 +1934,24 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 		return href != null;
 	}
 
+
+	/**
+	 * Escapes a value written as a quoted argument of a Word field instruction, so that it cannot
+	 * close the argument and add field switches: backslashes and double quotes are preceded by a backslash.
+	 */
+	protected static String escapeFieldArgument(String value)
+	{
+		return value == null ? null : value.replace("\\", "\\\\").replace("\"", "\\\"");
+	}
+
+	/**
+	 * Escapes a URL written as the quoted argument of a Word HYPERLINK field: backslashes are doubled and
+	 * double quotes are percent encoded, as a double quote is not a valid URL character anyway.
+	 */
+	protected static String escapeFieldUrl(String url)
+	{
+		return url == null ? null : url.replace("\\", "\\\\").replace("\"", "%22");
+	}
 
 	protected String getHyperlinkTarget(JRPrintHyperlink link)
 	{

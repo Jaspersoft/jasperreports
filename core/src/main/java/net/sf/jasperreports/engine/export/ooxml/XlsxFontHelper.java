@@ -33,6 +33,7 @@ import net.sf.jasperreports.engine.JRLineBox;
 import net.sf.jasperreports.engine.JRPrintElement;
 import net.sf.jasperreports.engine.JasperReportsContext;
 import net.sf.jasperreports.engine.export.JRExporterGridCell;
+import net.sf.jasperreports.engine.util.JRStringUtil;
 import net.sf.jasperreports.engine.util.Pair;
 import net.sf.jasperreports.export.XlsReportConfiguration;
 
@@ -133,7 +134,7 @@ public class XlsxFontHelper extends BaseHelper
 		write(
 			"<font><sz val=\"" + fontInfo.fontSize + "\"/>" 
 			+ "<color rgb=\"" + fontInfo.color + "\"/>"
-			+ "<name val=\"" + fontInfo.fontName + "\"/>"
+			+ "<name val=\"" + JRStringUtil.xmlEncode(fontInfo.fontName) + "\"/>"
 			+ "<b val=\"" + fontInfo.isBold + "\"/>"
 			+ "<i val=\"" + fontInfo.isItalic + "\"/>"
 			+ "<u val=\"" + (fontInfo.isUnderline ? "single" : "none") + "\"/>"

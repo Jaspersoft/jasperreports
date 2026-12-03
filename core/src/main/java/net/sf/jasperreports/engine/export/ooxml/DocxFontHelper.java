@@ -25,6 +25,7 @@ package net.sf.jasperreports.engine.export.ooxml;
 
 import net.sf.jasperreports.engine.JasperReportsContext;
 import net.sf.jasperreports.engine.fonts.FontFace;
+import net.sf.jasperreports.engine.util.JRStringUtil;
 
 /**
  * @author Sanda Zaharia(shertage@users.sourceforge.net)
@@ -70,7 +71,7 @@ public class DocxFontHelper extends BaseFontHelper
 	@Override
 	protected String getStartFontTag(String fontName)
 	{
-		return "  <w:font w:name=\"" + fontName + "\">\n";
+		return "  <w:font w:name=\"" + JRStringUtil.xmlEncode(fontName) + "\">\n";
 	}
 	
 	@Override

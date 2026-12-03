@@ -40,6 +40,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.SortedMap;
 import java.util.TimeZone;
+import java.util.regex.Pattern;
 
 import net.sf.jasperreports.annotations.properties.Property;
 import net.sf.jasperreports.annotations.properties.PropertyScope;
@@ -87,6 +88,16 @@ public abstract class ExcelAbstractExporter<RC extends XlsReportConfiguration, C
 	public static final String DEFAULT_SHEET_NAME_PREFIX = "Page ";
 	public static final String DEFAULT_DEFINED_NAME_SCOPE = "workbook";
 	public static final String DEFAULT_DEFINED_NAME_SCOPE_SEPARATOR = "\\u007C";	// the '|' character
+	
+	/**
+	 * Characters allowed in an Excel defined name: it starts with a letter, an underscore or a backslash,
+	 * followed by letters, combining marks, digits, underscores, periods or backslashes (for instance <code>_xlnm.Print_Titles</code>).
+	 * Letters and digits are not limited to English: combining marks are needed for scripts such as Devanagari
+	 * and for accented letters written as a base letter followed by an accent. Other characters, such as
+	 * spaces or <code>?</code>, are not allowed.
+	 */
+	private static final Pattern DEFINED_NAME_PATTERN = Pattern.compile("[\\p{L}_\\\\][\\p{L}\\p{M}\\p{N}_.\\\\]*");
+	private static final int DEFINED_NAME_MAX_LENGTH = 255;
 	
 	protected static final String EXCEPTION_MESSAGE_KEY_CANNOT_ADD_CELL = "export.xls.common.cannot.add.cell";
 	private static final String EXCEPTION_MESSAGE_KEY_CANNOT_MERGE_CELLS = "export.xls.common.cannot.merge.cells";
@@ -1284,6 +1295,19 @@ public abstract class ExcelAbstractExporter<RC extends XlsReportConfiguration, C
 				}
 			}
 		}
+	}
+
+	/**
+	 * Checks that a defined name only contains the characters allowed by Excel and does not exceed the maximum length.
+	 * Defined names can come from element properties set by expressions, so they are checked before being written.
+	 * 
+	 * @param name the defined name
+	 * @return <code>true</code> if the name can be used as an Excel defined name
+	 */
+	protected static boolean isValidDefinedName(String name) {
+		return name != null 
+				&& name.length() <= DEFINED_NAME_MAX_LENGTH 
+				&& DEFINED_NAME_PATTERN.matcher(name).matches();
 	}
 
 	protected String toExcelName(String name) {

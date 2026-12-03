@@ -35,6 +35,7 @@ import net.sf.jasperreports.engine.export.LengthUtil;
 import net.sf.jasperreports.engine.type.HorizontalImageAlignEnum;
 import net.sf.jasperreports.engine.type.HorizontalTextAlignEnum;
 import net.sf.jasperreports.engine.type.TabStopAlignEnum;
+import net.sf.jasperreports.engine.util.JRStringUtil;
 
 
 /**
@@ -152,7 +153,7 @@ public class DocxParagraphHelper extends BaseHelper
 		write("      <w:pPr>\n");
 		if (styleNameReference != null)
 		{
-			write("        <w:pStyle w:val=\"" + styleNameReference + "\"/>\n");
+			write("        <w:pStyle w:val=\"" + JRStringUtil.xmlEncode(styleNameReference) + "\"/>\n");
 		}
 		if (paragraph != null)
 		{

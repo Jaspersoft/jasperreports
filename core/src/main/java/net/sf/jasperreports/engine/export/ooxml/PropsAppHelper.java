@@ -26,6 +26,7 @@ package net.sf.jasperreports.engine.export.ooxml;
 import java.io.Writer;
 
 import net.sf.jasperreports.engine.JasperReportsContext;
+import net.sf.jasperreports.engine.util.JRStringUtil;
 
 
 /**
@@ -58,7 +59,7 @@ public class PropsAppHelper extends BaseHelper
 	 */
 	public void exportProperty(String propName, String propValue)
 	{
-		write("  <" + propName + ">" + propValue + "</" + propName + ">\n");	
+		write("  <" + propName + ">" + JRStringUtil.xmlEncode(propValue) + "</" + propName + ">\n");	
 	}
 	
 

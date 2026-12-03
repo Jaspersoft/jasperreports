@@ -35,6 +35,7 @@ import net.sf.jasperreports.engine.export.LengthUtil;
 import net.sf.jasperreports.engine.type.HorizontalImageAlignEnum;
 import net.sf.jasperreports.engine.type.HorizontalTextAlignEnum;
 import net.sf.jasperreports.engine.type.TabStopAlignEnum;
+import net.sf.jasperreports.engine.util.JRStringUtil;
 
 
 /**
@@ -149,7 +150,7 @@ public class PptxParagraphHelper extends BaseHelper
 		write("      <a:pPr>\n");
 		if (styleNameReference != null)
 		{
-			write("        <a:pStyle a:val=\"" + styleNameReference + "\"/>\n");
+			write("        <a:pStyle a:val=\"" + JRStringUtil.xmlEncode(styleNameReference) + "\"/>\n");
 		}
 		if (paragraph != null)
 		{

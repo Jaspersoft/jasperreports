@@ -772,13 +772,22 @@ public class XlsxMetadataExporter extends ExcelAbstractExporter<XlsxMetadataRepo
 				String localSheetId = "";
 				if (name != null && entry.getValue() != null) 
 				{
+					if (!isValidDefinedName(name))
+					{
+						if (log.isWarnEnabled())
+						{
+							// control characters are replaced to avoid forging log entries
+							log.warn("Skipping invalid defined name: " + name.replaceAll("\\p{Cntrl}", "?"));
+						}
+						continue;
+					}
 					String scope = entry.getKey().getScope();
 					// name and name scope are ignoring case in Excel
 					if (scope != null && !scope.equalsIgnoreCase(DEFAULT_DEFINED_NAME_SCOPE) && sheetMapping.containsKey(scope))
 					{
 						localSheetId = " localSheetId=\"" + sheetMapping.get(scope) + "\"";
 					}
-					definedNames.append("<definedName name=\"" + name + "\"" + localSheetId + ">" + entry.getValue() + "</definedName>\n");
+					definedNames.append("<definedName name=\"" + name + "\"" + localSheetId + ">" + JRStringUtil.xmlEncode(entry.getValue()) + "</definedName>\n");
 				}
 			}
 		}
@@ -1490,7 +1499,7 @@ public class XlsxMetadataExporter extends ExcelAbstractExporter<XlsxMetadataRepo
 				String altText = image.getHyperlinkTooltip() == null ? "" : image.getHyperlinkTooltip();
 				if (!altText.isEmpty())
 				{
-					altText = " descr=\"" + altText +"\"";
+					altText = " descr=\"" + JRStringUtil.xmlEncode(altText) +"\"";
 				}
 				int hashCode = image.hashCode();
 				drawingHelper.write("<xdr:nvPicPr><xdr:cNvPr id=\"" + (hashCode > 0 ? hashCode : -hashCode) + "\" name=\"Picture\"" + altText + ">\n");

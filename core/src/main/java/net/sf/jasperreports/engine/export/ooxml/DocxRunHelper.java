@@ -167,7 +167,8 @@ public class DocxRunHelper extends BaseHelper
 //			|| (valuePosture != null && !valuePosture.equals(oldValuePosture))
 //			)//FIXMEDOCX the text locale might be different from the report locale, resulting in different export font
 //		{
-			String fontFamily = docxFontHelper.resolveFontFamily(attrs, locale);
+			// the font family can come from styled text markup, so it needs to be XML encoded
+			String fontFamily = JRStringUtil.xmlEncode(docxFontHelper.resolveFontFamily(attrs, locale));
 			write("        <w:rFonts w:ascii=\"" + fontFamily + "\" w:hAnsi=\"" + fontFamily + "\" w:eastAsia=\"" + fontFamily + "\" w:cs=\"" + fontFamily + "\" />\n");
 //		}
 		

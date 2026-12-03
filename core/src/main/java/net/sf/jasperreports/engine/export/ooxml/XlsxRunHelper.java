@@ -109,7 +109,7 @@ public class XlsxRunHelper extends BaseHelper
 			String fontFamilyAttr = (String)value;
 			String fontFamily = fontUtil.getExportFontFamily(fontFamilyAttr, locale, exporterKey);
 			write("       <rPr>\n");
-			write("        <rFont val=\"" + fontFamily + "\"/>\n");
+			write("        <rFont val=\"" + JRStringUtil.xmlEncode(fontFamily) + "\"/>\n");
 			isOpen = true;
 		}
 		
