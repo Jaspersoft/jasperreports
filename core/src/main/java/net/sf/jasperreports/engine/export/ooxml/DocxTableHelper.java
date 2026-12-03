@@ -178,7 +178,7 @@ public class DocxTableHelper extends BaseHelper
 		}
 		write("      <w:vMerge w:val=\"continue\" />\n");
 		
-		cellHelper.exportProps(gridCell.getElement(), gridCell);
+		cellHelper.exportProps(gridCell.getElement(), gridCell, false);
 		
 		write("     </w:tcPr>\n");
 		

@@ -944,7 +944,7 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 
 		gridCell.setBox(box);//CAUTION: only some exporters set the cell box
 		
-		tableHelper.getCellHelper().exportHeader(line, gridCell);
+		tableHelper.getCellHelper().exportHeader(line, gridCell, false);
 		tableHelper.getParagraphHelper().exportEmptyParagraph(startPage, bookmarkIndex, pageAnchor);
 		if (startPage)
 		{
@@ -968,7 +968,7 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 
 		gridCell.setBox(box);//CAUTION: only some exporters set the cell box
 		
-		tableHelper.getCellHelper().exportHeader(rectangle, gridCell);
+		tableHelper.getCellHelper().exportHeader(rectangle, gridCell, false);
 		tableHelper.getParagraphHelper().exportEmptyParagraph(startPage, bookmarkIndex, pageAnchor);
 		if (startPage)
 		{
@@ -992,7 +992,7 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 
 		gridCell.setBox(box);//CAUTION: only some exporters set the cell box
 		
-		tableHelper.getCellHelper().exportHeader(ellipse, gridCell);
+		tableHelper.getCellHelper().exportHeader(ellipse, gridCell, false);
 		tableHelper.getParagraphHelper().exportEmptyParagraph(startPage, bookmarkIndex, pageAnchor);
 		if (startPage)
 		{
@@ -1008,7 +1008,7 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 	 */
 	public void exportText(DocxTableHelper tableHelper, JRPrintText text, JRExporterGridCell gridCell)
 	{
-		tableHelper.getCellHelper().exportHeader(text, gridCell);
+		tableHelper.getCellHelper().exportHeader(text, gridCell, false);
 
 		JRStyledText styledText = getStyledText(text);
 
@@ -1172,7 +1172,8 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 		int availableImageHeight = image.getHeight() - topPadding - bottomPadding;
 		availableImageHeight = availableImageHeight < 0 ? 0 : availableImageHeight;
 
-		tableHelper.getCellHelper().exportHeader(image, gridCell);
+		boolean anchoredImage = crtDocHelper == docHelper; // images are anchored in document.xml and inline in header.xml, see below
+		tableHelper.getCellHelper().exportHeader(image, gridCell, anchoredImage);
 
 		crtDocHelper.write("<w:p>\n");//FIXMEDOCX why is this here and not further down?
 		tableHelper.getParagraphHelper().exportProps(image);
@@ -1806,7 +1807,7 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 	 */
 	protected void exportFrame(DocxTableHelper tableHelper, JRPrintFrame frame, JRExporterGridCell gridCell) throws JRException
 	{
-		tableHelper.getCellHelper().exportHeader(frame, gridCell);
+		tableHelper.getCellHelper().exportHeader(frame, gridCell, false);
 //		tableHelper.getCellHelper().exportProps(gridCell);
 		tableHelper.getParagraphHelper().exportEmptyParagraph();
 

@@ -14,4 +14,14 @@
 		<differenceType>6001</differenceType>
 		<field>DPI_RATIO</field>
 	</difference>
+	<difference>
+		<className>net/sf/jasperreports/engine/export/ooxml/DocxCellHelper</className>
+		<differenceType>7002</differenceType>
+		<method>void exportHeader(net.sf.jasperreports.engine.JRPrintElement, net.sf.jasperreports.engine.export.JRExporterGridCell)</method>
+	</difference>
+	<difference>
+		<className>net/sf/jasperreports/engine/export/ooxml/DocxCellHelper</className>
+		<differenceType>7002</differenceType>
+		<method>void exportProps(net.sf.jasperreports.engine.JRPrintElement, net.sf.jasperreports.engine.export.JRExporterGridCell)</method>
+	</difference>
 </differences>

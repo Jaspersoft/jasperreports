@@ -72,9 +72,16 @@ public class DocxCellHelper extends BaseHelper
 	}
 
 	/**
+	 * Starts the cell of an element.
 	 *
+	 * @param anchoredImage true when the element is an image anchored relative to its paragraph,
+	 * with its alignment offsets already in the anchor position. The cell is then aligned to the top,
+	 * because a cell aligned to the middle or bottom moves the paragraph, and the image with it,
+	 * which applies the alignment a second time. LibreOffice applies it in full. Word applies part
+	 * of it: a fraction of a point in most cases, but tens of points for rotated images whose frame
+	 * is taller than the cell.
 	 */
-	public void exportHeader(JRPrintElement element, JRExporterGridCell gridCell) 
+	public void exportHeader(JRPrintElement element, JRExporterGridCell gridCell, boolean anchoredImage)
 	{
 		write("    <w:tc>\n");
 		
@@ -91,8 +98,8 @@ public class DocxCellHelper extends BaseHelper
 			write("      <w:vMerge w:val=\"restart\" />\n");
 		}
 		
-		exportProps(element, gridCell);
-		
+		exportProps(element, gridCell, anchoredImage);
+
 		exportPropsFooter();
 	}
 
@@ -106,9 +113,10 @@ public class DocxCellHelper extends BaseHelper
 
 
 	/**
-	 *
+	 * @param anchoredImage true to align the cell of an anchored image to the top, see
+	 * {@link #exportHeader(JRPrintElement, JRExporterGridCell, boolean)}
 	 */
-	public void exportProps(JRPrintElement element, JRExporterGridCell gridCell)
+	public void exportProps(JRPrintElement element, JRExporterGridCell gridCell, boolean anchoredImage)
 	{
 		exportBackcolor(ModeEnum.OPAQUE, gridCell.getCellBackcolor());
 		
@@ -141,7 +149,10 @@ public class DocxCellHelper extends BaseHelper
 			if (iAlign != null)
 			{
 				JRPrintImage image = element instanceof JRPrintImage ? (JRPrintImage)element : null;
-				String verticalAlignment = getVerticalImageAlign(image.getVerticalImageAlign());
+				String verticalAlignment =
+					anchoredImage
+					? VERTICAL_ALIGN_TOP
+					: getVerticalImageAlign(image.getVerticalImageAlign());
 				exportAlignmentAndRotation(verticalAlignment, null);
 			}
 		}
