@@ -1,0 +1,16 @@
+<!-- Test report with a thermometer chart; the test sets the value location before compiling. -->
+<jasperReport name="ThermometerChartReport" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20">
+	<summary height="200">
+		<element kind="chart" chartType="thermometer" key="thermometer" x="0" y="0" width="300" height="200" customizerClass="net.sf.jasperreports.charts.CapturingChartCustomizer">
+			<dataset kind="value">
+				<valueExpression><![CDATA[50d]]></valueExpression>
+			</dataset>
+			<plot>
+				<dataRange>
+					<lowExpression><![CDATA[0d]]></lowExpression>
+					<highExpression><![CDATA[100d]]></highExpression>
+				</dataRange>
+			</plot>
+		</element>
+	</summary>
+</jasperReport>

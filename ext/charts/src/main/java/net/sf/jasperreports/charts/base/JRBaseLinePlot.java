@@ -310,7 +310,7 @@ public class JRBaseLinePlot extends JRBaseChartPlot implements JRLinePlot
 	public void setShowLines( Boolean value ){
 		Boolean old = this.showLines;
 		this.showLines = value;
-		getEventSupport().firePropertyChange(PROPERTY_SHOW_SHAPES, old, this.showLines);
+		getEventSupport().firePropertyChange(PROPERTY_SHOW_LINES, old, this.showLines);
 	}
 
 	@Override

@@ -754,8 +754,8 @@ public class EyeCandySixtiesChartTheme extends GenericChartTheme
 			}
 		}
 
-		// Set the location of where the value is displayed
-		ValueLocationEnum valueLocation = jrPlot.getValueLocation();
+		// Set the location of where the value is displayed; when not set, the value is displayed in the bulb
+		ValueLocationEnum valueLocation = jrPlot.getValueLocation() == null ? ValueLocationEnum.BULB : jrPlot.getValueLocation();
 		switch (valueLocation)
 		{
 		  case NONE:

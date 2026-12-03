@@ -120,7 +120,7 @@ public class JRBaseTimeSeriesPlot extends JRBaseChartPlot implements JRTimeSerie
 		valueAxisTickLabelColor = plot.getOwnValueAxisTickLabelColor();
 		valueAxisTickLabelMask = plot.getValueAxisTickLabelMask();
 		valueAxisVerticalTickLabels = plot.getValueAxisVerticalTickLabels();
-		valueAxisLineColor = plot.getOwnValueAxisTickLabelColor();
+		valueAxisLineColor = plot.getOwnValueAxisLineColor();
 	}
 	
 	@Override

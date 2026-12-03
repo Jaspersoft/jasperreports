@@ -1,0 +1,16 @@
+<!-- Test report with a dial meter chart; the test sets the tick color before compiling. -->
+<jasperReport name="DialMeterChartReport" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20">
+	<summary height="200">
+		<element kind="chart" chartType="meter" key="dial" x="0" y="0" width="300" height="200" customizerClass="net.sf.jasperreports.charts.CapturingChartCustomizer">
+			<dataset kind="value">
+				<valueExpression><![CDATA[50d]]></valueExpression>
+			</dataset>
+			<plot shape="dial">
+				<dataRange>
+					<lowExpression><![CDATA[0d]]></lowExpression>
+					<highExpression><![CDATA[100d]]></highExpression>
+				</dataRange>
+			</plot>
+		</element>
+	</summary>
+</jasperReport>

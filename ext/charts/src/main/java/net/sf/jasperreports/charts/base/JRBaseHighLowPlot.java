@@ -126,7 +126,7 @@ public class JRBaseHighLowPlot extends JRBaseChartPlot implements JRHighLowPlot
 		valueAxisTickLabelColor = highLowPlot.getOwnValueAxisTickLabelColor();
 		valueAxisTickLabelMask = highLowPlot.getValueAxisTickLabelMask();
 		valueAxisVerticalTickLabels = highLowPlot.getValueAxisVerticalTickLabels();
-		valueAxisLineColor = highLowPlot.getOwnValueAxisTickLabelColor();
+		valueAxisLineColor = highLowPlot.getOwnValueAxisLineColor();
 	}
 
 

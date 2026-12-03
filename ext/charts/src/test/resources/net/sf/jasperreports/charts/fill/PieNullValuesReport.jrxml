@@ -1,0 +1,16 @@
+<!-- Test report with a pie chart whose values may be null; the test sets maxCount/minPercentage before compiling. -->
+<jasperReport name="PieNullValuesReport" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20">
+	<field name="key" class="java.lang.String"/>
+	<field name="value" class="java.lang.Double"/>
+	<summary height="200">
+		<element kind="chart" chartType="pie" key="pie" x="0" y="0" width="555" height="200" customizerClass="net.sf.jasperreports.charts.CapturingChartCustomizer">
+			<dataset kind="pie">
+				<series>
+					<keyExpression><![CDATA[$F{key}]]></keyExpression>
+					<valueExpression><![CDATA[$F{value}]]></valueExpression>
+				</series>
+			</dataset>
+			<plot/>
+		</element>
+	</summary>
+</jasperReport>
