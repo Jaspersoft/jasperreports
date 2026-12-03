@@ -263,7 +263,7 @@ public class JRFillChart extends JRFillElement implements JRChart
 						throw
 							new JRRuntimeException(
 								JRBaseChart.EXCEPTION_MESSAGE_KEY_DATASET_TYPE_NOT_SUPPORTED,
-								new Object[]{JRChartDataset.getDatasetTypeByValue(datasetType)}
+								new Object[]{ChartUtil.getDatasetTypeName(datasetType)}
 							);
 			}
 
