@@ -16,12 +16,12 @@
 	</difference>
 	<difference>
 		<className>net/sf/jasperreports/engine/export/ooxml/DocxCellHelper</className>
-		<differenceType>7002</differenceType>
+		<differenceType>7004</differenceType>
 		<method>void exportHeader(net.sf.jasperreports.engine.JRPrintElement, net.sf.jasperreports.engine.export.JRExporterGridCell)</method>
 	</difference>
 	<difference>
 		<className>net/sf/jasperreports/engine/export/ooxml/DocxCellHelper</className>
-		<differenceType>7002</differenceType>
+		<differenceType>7004</differenceType>
 		<method>void exportProps(net.sf.jasperreports.engine.JRPrintElement, net.sf.jasperreports.engine.export.JRExporterGridCell)</method>
 	</difference>
 </differences>

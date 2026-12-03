@@ -240,10 +240,14 @@
 				</configuration>
 				<executions>
 					<execution>
-						<id>check-before-deploy</id>
-						<phase>deploy</phase>
+						<!--
+							check-no-fork reuses the classes the build has already compiled,
+							while check would fork a second compile lifecycle first
+						-->
+						<id>check-on-verify</id>
+						<phase>verify</phase>
 						<goals>
-							<goal>check</goal>
+							<goal>check-no-fork</goal>
 						</goals>
 					</execution>
 				</executions>
