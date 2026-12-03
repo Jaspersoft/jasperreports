@@ -143,7 +143,8 @@ public class StandardPdfProducer implements PdfProducer
 					new Rectangle(
 						pageFormat.getPageWidth(),
 						pageFormat.getPageHeight()
-					)
+					),
+					0, 0, 0, 0 //margins are not used; the default 36pt margins cause infinite recursion in OpenPDF 3.0.6 for small pages
 				);
 		setDocumentProperties(pdfDocument);
 			
@@ -152,7 +153,8 @@ public class StandardPdfProducer implements PdfProducer
 					new Rectangle(
 						10, //jasperPrint.getPageWidth(),
 						10 //jasperPrint.getPageHeight()
-					)
+					),
+					0, 0, 0, 0 //the default 36pt margins exceed the page size and cause infinite recursion in OpenPDF 3.0.6
 				);
 		
 		document = new StandardDocument(pdfDocument);
