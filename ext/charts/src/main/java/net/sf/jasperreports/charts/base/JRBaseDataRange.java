@@ -85,9 +85,10 @@ public class JRBaseDataRange implements JRDataRange, Serializable
 		JRBaseObjectFactory parentFactory = factory.getParent();
 
 		parentFactory.put(dataRange, this);
-
-		lowExpression = parentFactory.getExpression(dataRange.getLowExpression());
-		highExpression = parentFactory.getExpression(dataRange.getHighExpression());
+		if(dataRange != null) {
+			lowExpression = parentFactory.getExpression(dataRange.getLowExpression());
+			highExpression = parentFactory.getExpression(dataRange.getHighExpression());
+		}
 	}
 
 

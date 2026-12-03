@@ -1,0 +1,70 @@
+<!--
+  Test report for Gantt chart item hyperlinks.
+  The "ganttLinks" chart has item hyperlinks built from the series, task and subtask,
+  the "ganttNoLinks" chart has none, the "ganttEmptyLinks" chart has an empty item hyperlink
+  (type None, no tooltip) and the "ganttTooltips" chart has tooltip-only item hyperlinks.
+-->
+<jasperReport name="GanttHyperlinksReport" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20">
+	<field name="series" class="java.lang.String"/>
+	<field name="task" class="java.lang.String"/>
+	<field name="subtask" class="java.lang.String"/>
+	<field name="start" class="java.util.Date"/>
+	<field name="end" class="java.util.Date"/>
+	<summary height="790">
+		<element kind="chart" chartType="gantt" key="ganttLinks" x="0" y="0" width="555" height="200">
+			<dataset kind="gantt">
+				<series>
+					<seriesExpression><![CDATA[$F{series}]]></seriesExpression>
+					<taskExpression><![CDATA[$F{task}]]></taskExpression>
+					<subtaskExpression><![CDATA[$F{subtask}]]></subtaskExpression>
+					<startDateExpression><![CDATA[$F{start}]]></startDateExpression>
+					<endDateExpression><![CDATA[$F{end}]]></endDateExpression>
+					<itemHyperlink linkType="Reference">
+						<hyperlinkReferenceExpression><![CDATA["http://localhost/" + $F{series} + "/" + $F{task} + "/" + $F{subtask}]]></hyperlinkReferenceExpression>
+					</itemHyperlink>
+				</series>
+			</dataset>
+			<plot/>
+		</element>
+		<element kind="chart" chartType="gantt" key="ganttNoLinks" x="0" y="210" width="555" height="200">
+			<dataset kind="gantt">
+				<series>
+					<seriesExpression><![CDATA[$F{series}]]></seriesExpression>
+					<taskExpression><![CDATA[$F{task}]]></taskExpression>
+					<subtaskExpression><![CDATA[$F{subtask}]]></subtaskExpression>
+					<startDateExpression><![CDATA[$F{start}]]></startDateExpression>
+					<endDateExpression><![CDATA[$F{end}]]></endDateExpression>
+				</series>
+			</dataset>
+			<plot/>
+		</element>
+		<element kind="chart" chartType="gantt" key="ganttEmptyLinks" x="0" y="420" width="555" height="200">
+			<dataset kind="gantt">
+				<series>
+					<seriesExpression><![CDATA[$F{series}]]></seriesExpression>
+					<taskExpression><![CDATA[$F{task}]]></taskExpression>
+					<subtaskExpression><![CDATA[$F{subtask}]]></subtaskExpression>
+					<startDateExpression><![CDATA[$F{start}]]></startDateExpression>
+					<endDateExpression><![CDATA[$F{end}]]></endDateExpression>
+					<itemHyperlink linkType="None"/>
+				</series>
+			</dataset>
+			<plot/>
+		</element>
+		<element kind="chart" chartType="gantt" key="ganttTooltips" x="0" y="630" width="555" height="150">
+			<dataset kind="gantt">
+				<series>
+					<seriesExpression><![CDATA[$F{series}]]></seriesExpression>
+					<taskExpression><![CDATA[$F{task}]]></taskExpression>
+					<subtaskExpression><![CDATA[$F{subtask}]]></subtaskExpression>
+					<startDateExpression><![CDATA[$F{start}]]></startDateExpression>
+					<endDateExpression><![CDATA[$F{end}]]></endDateExpression>
+					<itemHyperlink linkType="None">
+						<hyperlinkTooltipExpression><![CDATA[$F{series} + "/" + $F{task} + "/" + $F{subtask}]]></hyperlinkTooltipExpression>
+					</itemHyperlink>
+				</series>
+			</dataset>
+			<plot/>
+		</element>
+	</summary>
+</jasperReport>

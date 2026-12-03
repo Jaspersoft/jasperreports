@@ -88,7 +88,8 @@ public class Base64Util
 		Encoder encoder = 
 			multiLineOutput 
 			? Base64.getMimeEncoder(DEFAULT_LINE_LENGTH, DEFAULT_LINE_SEPARATOR)
-			: Base64.getMimeEncoder();
+			// the basic encoder never inserts line separators; the MIME encoder used to be here, but it splits lines at 76 characters by default
+			: Base64.getEncoder();
 		OutputStream base64out = encoder.wrap(out);
 	
 		copy(in, base64out);

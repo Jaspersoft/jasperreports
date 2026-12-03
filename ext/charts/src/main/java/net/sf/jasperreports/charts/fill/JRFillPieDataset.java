@@ -251,9 +251,13 @@ public class JRFillPieDataset extends JRFillChartDataset implements JRPieDataset
 		List<Double> sortedValues = new ArrayList<>();
 		for (Number nv: values.values())
 		{
-			double dvalue = nv.doubleValue();
-			total += dvalue;
-			sortedValues.add(dvalue);
+			// null values are allowed; they are left out of the total, the sorting and the "Other" slice
+			if (nv != null)
+			{
+				double dvalue = nv.doubleValue();
+				total += dvalue;
+				sortedValues.add(dvalue);
+			}
 		}
 		Collections.sort(sortedValues);
 		
@@ -262,7 +266,7 @@ public class JRFillPieDataset extends JRFillChartDataset implements JRPieDataset
 		{
 			minValue = (getMinPercentage() * total) / 100;
 		}
-		if (getMaxCount() != null && getMaxCount().intValue() >= 0 && getMaxCount().intValue() <= values.size())
+		if (getMaxCount() != null && getMaxCount().intValue() >= 0 && getMaxCount().intValue() <= sortedValues.size())
 		{
 			Double minValue2 = sortedValues.get(sortedValues.size() - getMaxCount().intValue());
 			minValue = minValue != null && minValue > minValue2 ? minValue : minValue2;  
@@ -279,7 +283,8 @@ public class JRFillPieDataset extends JRFillChartDataset implements JRPieDataset
 			Number value = values.get(key);
 			
 			if (
-				minValue == null
+				value == null
+				|| minValue == null
 				|| value.doubleValue() >= minValue 
 				)
 			{

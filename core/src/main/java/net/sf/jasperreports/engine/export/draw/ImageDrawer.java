@@ -36,6 +36,7 @@ import java.awt.Rectangle;
 import java.awt.Shape;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Dimension2D;
+import java.awt.geom.Rectangle2D;
 
 import net.sf.jasperreports.engine.JRException;
 import net.sf.jasperreports.engine.JRPrintImage;
@@ -217,10 +218,12 @@ public class ImageDrawer extends ElementDrawer<JRPrintImage>
 			Graphics2DRenderable renderer
 			) throws JRException
 		{
-			int translateX = 0;
-			int translateY = 0;
-			int renderWidth = 0;
-			int renderHeight = 0;
+			// size and offsets are kept fractional, as renderers that scale their drawing to the
+			// rectangle they are given (barcodes, for instance) would be squeezed into a truncated one
+			double translateX = 0;
+			double translateY = 0;
+			double renderWidth = 0;
+			double renderHeight = 0;
 			double angle = 0;
 			
 			Dimension2D dimension = 
@@ -236,8 +239,8 @@ public class ImageDrawer extends ElementDrawer<JRPrintImage>
 			else
 			{
 				float dpiScale = (float) reportDpi / JasperPrint.DEFAULT_REPORT_DPI;
-				renderWidth = (int)(dimension.getWidth() * dpiScale);
-				renderHeight = (int)(dimension.getHeight() * dpiScale);
+				renderWidth = dimension.getWidth() * dpiScale;
+				renderHeight = dimension.getHeight() * dpiScale;
 			}
 			
 			ExifOrientationEnum exifOrientation = ExifOrientationEnum.NORMAL;
@@ -253,7 +256,7 @@ public class ImageDrawer extends ElementDrawer<JRPrintImage>
 				|| ExifOrientationEnum.RIGHT == exifOrientation
 				)
 			{
-				int t = renderWidth;
+				double t = renderWidth;
 				renderWidth = renderHeight;
 				renderHeight = t;
 			}
@@ -262,30 +265,30 @@ public class ImageDrawer extends ElementDrawer<JRPrintImage>
 			{
 				case LEFT :
 				{
-					translateX = (int)(ImageUtil.getYAlignFactor(printImage) * (availableImageWidth - renderHeight));
-					translateY = availableImageHeight - (int)(ImageUtil.getXAlignFactor(printImage) * (availableImageHeight - renderWidth));
+					translateX = ImageUtil.getYAlignFactor(printImage) * (availableImageWidth - renderHeight);
+					translateY = availableImageHeight - ImageUtil.getXAlignFactor(printImage) * (availableImageHeight - renderWidth);
 					angle = - Math.PI / 2;
 					break;
 				}
 				case RIGHT :
 				{
-					translateX = availableImageWidth - (int)(ImageUtil.getYAlignFactor(printImage) * (availableImageWidth - renderHeight));
-					translateY = (int)(ImageUtil.getXAlignFactor(printImage) * (availableImageHeight - renderWidth));
+					translateX = availableImageWidth - ImageUtil.getYAlignFactor(printImage) * (availableImageWidth - renderHeight);
+					translateY = ImageUtil.getXAlignFactor(printImage) * (availableImageHeight - renderWidth);
 					angle = Math.PI / 2;
 					break;
 				}
 				case UPSIDE_DOWN :
 				{
-					translateX = availableImageWidth - (int)(ImageUtil.getXAlignFactor(printImage) * (availableImageWidth - renderWidth));
-					translateY = availableImageHeight - (int)(ImageUtil.getYAlignFactor(printImage) * (availableImageHeight - renderHeight));
+					translateX = availableImageWidth - ImageUtil.getXAlignFactor(printImage) * (availableImageWidth - renderWidth);
+					translateY = availableImageHeight - ImageUtil.getYAlignFactor(printImage) * (availableImageHeight - renderHeight);
 					angle = Math.PI;
 					break;
 				}
 				case NONE :
 				default :
 				{
-					translateX = (int)(ImageUtil.getXAlignFactor(printImage) * (availableImageWidth - renderWidth));
-					translateY = (int)(ImageUtil.getYAlignFactor(printImage) * (availableImageHeight - renderHeight));
+					translateX = ImageUtil.getXAlignFactor(printImage) * (availableImageWidth - renderWidth);
+					translateY = ImageUtil.getYAlignFactor(printImage) * (availableImageHeight - renderHeight);
 					angle = 0;
 				}
 			}
@@ -315,7 +318,7 @@ public class ImageDrawer extends ElementDrawer<JRPrintImage>
 				renderer.render(
 					getJasperReportsContext(),
 					grx, 
-					new Rectangle(
+					new Rectangle2D.Double(
 						0, 
 						0, 
 						renderWidth, 
@@ -422,8 +425,9 @@ public class ImageDrawer extends ElementDrawer<JRPrintImage>
 			float ratioX = 1f;
 			float ratioY = 1f;
 			
-			int translateX = 0;
-			int translateY = 0;
+			// size and offsets are kept fractional, for the same reason as in drawClip
+			double translateX = 0;
+			double translateY = 0;
 			float renderWidth = 0;
 			float renderHeight = 0;
 			double angle = 0;
@@ -440,8 +444,8 @@ public class ImageDrawer extends ElementDrawer<JRPrintImage>
 			else
 			{
 				float dpiScale = (float) reportDpi / JasperPrint.DEFAULT_REPORT_DPI;
-				normalWidth = (int)(dimension.getWidth() * dpiScale);
-				normalHeight = (int)(dimension.getHeight() * dpiScale);
+				normalWidth = (float)(dimension.getWidth() * dpiScale);
+				normalHeight = (float)(dimension.getHeight() * dpiScale);
 			}
 			
 			ExifOrientationEnum exifOrientation = ExifOrientationEnum.NORMAL;
@@ -472,8 +476,8 @@ public class ImageDrawer extends ElementDrawer<JRPrintImage>
 					ratioY = ratioX;
 					renderWidth = normalWidth * ratioX;
 					renderHeight = normalHeight * ratioY;
-					translateX = (int)(ImageUtil.getYAlignFactor(printImage) * (availableImageWidth - renderHeight));
-					translateY = availableImageHeight - (int)(ImageUtil.getXAlignFactor(printImage) * (availableImageHeight - renderWidth));
+					translateX = ImageUtil.getYAlignFactor(printImage) * (availableImageWidth - renderHeight);
+					translateY = availableImageHeight - ImageUtil.getXAlignFactor(printImage) * (availableImageHeight - renderWidth);
 					angle = - Math.PI / 2;
 					break;
 				}
@@ -485,8 +489,8 @@ public class ImageDrawer extends ElementDrawer<JRPrintImage>
 					ratioY = ratioX;
 					renderWidth = normalWidth * ratioX;
 					renderHeight = normalHeight * ratioY;
-					translateX = availableImageWidth - (int)(ImageUtil.getYAlignFactor(printImage) * (availableImageWidth - renderHeight));
-					translateY = (int)(ImageUtil.getXAlignFactor(printImage) * (availableImageHeight - renderWidth));
+					translateX = availableImageWidth - ImageUtil.getYAlignFactor(printImage) * (availableImageWidth - renderHeight);
+					translateY = ImageUtil.getXAlignFactor(printImage) * (availableImageHeight - renderWidth);
 					angle = Math.PI / 2;
 					break;
 				}
@@ -498,8 +502,8 @@ public class ImageDrawer extends ElementDrawer<JRPrintImage>
 					ratioY = ratioX;
 					renderWidth = normalWidth * ratioX;
 					renderHeight = normalHeight * ratioY;
-					translateX = availableImageWidth - (int)(ImageUtil.getXAlignFactor(printImage) * (availableImageWidth - renderWidth));
-					translateY = availableImageHeight - (int)(ImageUtil.getYAlignFactor(printImage) * (availableImageHeight - renderHeight));
+					translateX = availableImageWidth - ImageUtil.getXAlignFactor(printImage) * (availableImageWidth - renderWidth);
+					translateY = availableImageHeight - ImageUtil.getYAlignFactor(printImage) * (availableImageHeight - renderHeight);
 					angle = Math.PI;
 					break;
 				}
@@ -512,8 +516,8 @@ public class ImageDrawer extends ElementDrawer<JRPrintImage>
 					ratioY = ratioX;
 					renderWidth = normalWidth * ratioX;
 					renderHeight = normalHeight * ratioY;
-					translateX = (int)(ImageUtil.getXAlignFactor(printImage) * (availableImageWidth - renderWidth));
-					translateY = (int)(ImageUtil.getYAlignFactor(printImage) * (availableImageHeight - renderHeight));
+					translateX = ImageUtil.getXAlignFactor(printImage) * (availableImageWidth - renderWidth);
+					translateY = ImageUtil.getYAlignFactor(printImage) * (availableImageHeight - renderHeight);
 					angle = 0;
 				}
 			}
@@ -531,11 +535,11 @@ public class ImageDrawer extends ElementDrawer<JRPrintImage>
 				renderer.render(
 					getJasperReportsContext(),
 					grx,
-					new Rectangle(
+					new Rectangle2D.Double(
 						0, 
 						0, 
-						(int)renderWidth,
-						(int)renderHeight 
+						renderWidth,
+						renderHeight
 						) 
 					);
 			}

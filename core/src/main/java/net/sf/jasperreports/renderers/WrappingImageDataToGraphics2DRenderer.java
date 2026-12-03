@@ -104,10 +104,11 @@ public class WrappingImageDataToGraphics2DRenderer extends AbstractRenderer impl
 	{
 		Image img = getImage(jasperReportsContext);
 		
-		int translateX = 0;
-		int translateY = 0;
-		int renderWidth = (int)rectangle.getWidth();
-		int renderHeight = (int)rectangle.getHeight();
+		// the rectangle is kept fractional, as image drawers scale images to fractional sizes
+		double translateX = 0;
+		double translateY = 0;
+		double renderWidth = rectangle.getWidth();
+		double renderHeight = rectangle.getHeight();
 		double angle = 0;
 		
 		ExifOrientationEnum exifOrientation = ImageUtil.getExifOrientation(getData(jasperReportsContext));
@@ -115,26 +116,26 @@ public class WrappingImageDataToGraphics2DRenderer extends AbstractRenderer impl
 		{
 			case UPSIDE_DOWN :
 			{
-				translateX = (int)rectangle.getWidth();
-				translateY = (int)rectangle.getHeight();
+				translateX = rectangle.getWidth();
+				translateY = rectangle.getHeight();
 				angle = Math.PI;
 				break;
 			}
 			case RIGHT :
 			{
-				translateX = (int)rectangle.getWidth();
+				translateX = rectangle.getWidth();
 				translateY = 0;
-				renderWidth = (int)rectangle.getHeight();
-				renderHeight = (int)rectangle.getWidth();
+				renderWidth = rectangle.getHeight();
+				renderHeight = rectangle.getWidth();
 				angle = Math.PI / 2;
 				break;
 			}
 			case LEFT :
 			{
 				translateX = 0;
-				translateY = (int)rectangle.getHeight();
-				renderWidth = (int)rectangle.getHeight();
-				renderHeight = (int)rectangle.getWidth();
+				translateY = rectangle.getHeight();
+				renderWidth = rectangle.getHeight();
+				renderHeight = rectangle.getWidth();
 				angle = - Math.PI / 2;
 				break;
 			}
@@ -147,19 +148,20 @@ public class WrappingImageDataToGraphics2DRenderer extends AbstractRenderer impl
 		AffineTransform oldTransform = grx.getTransform();
 
 		grx.translate(
-			(int)rectangle.getX() + translateX, 
-			(int)rectangle.getY() + translateY
+			rectangle.getX() + translateX,
+			rectangle.getY() + translateY
 			);
 		grx.rotate(angle);
 		
 		try
 		{
+			// drawImage only takes a whole destination size, so a fractional one is drawn as a scale
 			grx.drawImage(
 				img, 
-				0, 
-				0, 
-				renderWidth, 
-				renderHeight, 
+				AffineTransform.getScaleInstance(
+					renderWidth / img.getWidth(null),
+					renderHeight / img.getHeight(null)
+					),
 				null
 				);
 		}

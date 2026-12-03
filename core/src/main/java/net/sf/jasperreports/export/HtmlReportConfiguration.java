@@ -206,8 +206,7 @@ public interface HtmlReportConfiguration extends ReportExportConfiguration
 			defaultValue = PropertyConstants.BOOLEAN_FALSE,
 			scopes = {PropertyScope.CONTEXT, PropertyScope.REPORT, 
 					PropertyScope.IMAGE_ELEMENT, PropertyScope.CHART_ELEMENT, PropertyScope.COMPONENT},
-			scopeQualifications = {BarcodeConstants.COMPONENT_DESIGNATION_BARCODE4J, BarcodeConstants.COMPONENT_DESIGNATION_QRCODE,
-					BarcodeConstants.METADATA_KEY_QUALIFICATION_BARBECUE},
+			scopeQualifications = {BarcodeConstants.COMPONENT_DESIGNATION_BARCODE4J, BarcodeConstants.COMPONENT_DESIGNATION_QRCODE},
 			sinceVersion = PropertyConstants.VERSION_6_3_0,
 			valueType = Boolean.class
 			)

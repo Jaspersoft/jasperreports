@@ -1,0 +1,22 @@
+<!-- Test report with a spider chart; the test sets the max value expression before compiling. -->
+<jasperReport name="SpiderMaxValueReport" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20">
+	<field name="category" class="java.lang.String"/>
+	<field name="value" class="java.lang.Double"/>
+	<summary height="300">
+		<element kind="component" key="spider" x="0" y="0" width="300" height="300">
+			<component kind="spiderChart">
+				<chartSettings customizerClass="net.sf.jasperreports.components.spiderchart.CapturingSpiderChartCustomizer"/>
+				<dataset>
+					<series>
+						<seriesExpression><![CDATA["S1"]]></seriesExpression>
+						<categoryExpression><![CDATA[$F{category}]]></categoryExpression>
+						<valueExpression><![CDATA[$F{value}]]></valueExpression>
+					</series>
+				</dataset>
+				<plot>
+					<maxValueExpression><![CDATA[10d]]></maxValueExpression>
+				</plot>
+			</component>
+		</element>
+	</summary>
+</jasperReport>

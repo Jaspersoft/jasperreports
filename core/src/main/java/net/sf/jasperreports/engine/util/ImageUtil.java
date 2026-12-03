@@ -23,6 +23,16 @@
  */
 package net.sf.jasperreports.engine.util;
 
+import java.awt.Dimension;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.util.Iterator;
+
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+import javax.imageio.stream.MemoryCacheImageInputStream;
+
 import net.sf.jasperreports.engine.JRImageAlignment;
 import net.sf.jasperreports.engine.JRPrintImage;
 import net.sf.jasperreports.engine.type.HorizontalImageAlignEnum;
@@ -124,6 +134,37 @@ public final class ImageUtil
 		}
 		
 		return exifOrientation == null ? ExifOrientationEnum.NORMAL : exifOrientation;
+	}
+
+	/**
+	 * Returns the pixel size of the image in the data, read from its header without decoding the pixels,
+	 * or null when no installed image reader can read the data.
+	 */
+	public static Dimension getPixelSize(byte[] data)
+	{
+		// ImageIO.createImageInputStream would cache the stream in a temporary file, which costs far more than reading the header
+		try (ImageInputStream input = new MemoryCacheImageInputStream(new ByteArrayInputStream(data)))
+		{
+			Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+			if (readers.hasNext())
+			{
+				ImageReader reader = readers.next();
+				try
+				{
+					reader.setInput(input, true, true);
+					return new Dimension(reader.getWidth(0), reader.getHeight(0));
+				}
+				finally
+				{
+					reader.dispose();
+				}
+			}
+		}
+		catch (IOException e)
+		{
+			//nothing to do
+		}
+		return null;
 	}
 
 	/**

@@ -1,0 +1,72 @@
+<!--
+  Test report for the axis color round trip (JRXML -> design -> compile -> fill).
+  Every axis color attribute has a distinct value, so a property read from the
+  wrong getter (for example the axis line color taken from the tick label color)
+  is detected.
+    time/category axis: label #110000, tick label #220000, line #330000
+    value axis:         label #004400, tick label #005500, line #006600
+-->
+<jasperReport name="AxisColorsReport" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20">
+	<field name="series" class="java.lang.String"/>
+	<field name="category" class="java.lang.String"/>
+	<field name="date" class="java.util.Date"/>
+	<field name="value" class="java.lang.Double"/>
+	<summary height="800">
+		<element kind="chart" chartType="timeSeries" key="timeSeries" x="0" y="0" width="555" height="190" customizerClass="net.sf.jasperreports.charts.CapturingChartCustomizer">
+			<dataset kind="timeSeries" timePeriod="Day">
+				<series>
+					<seriesExpression><![CDATA[$F{series}]]></seriesExpression>
+					<timePeriodExpression><![CDATA[$F{date}]]></timePeriodExpression>
+					<valueExpression><![CDATA[$F{value}]]></valueExpression>
+				</series>
+			</dataset>
+			<plot timeAxisLabelColor="#110000" timeAxisTickLabelColor="#220000" timeAxisLineColor="#330000" valueAxisLabelColor="#004400" valueAxisTickLabelColor="#005500" valueAxisLineColor="#006600">
+				<timeAxisLabelExpression><![CDATA["Time"]]></timeAxisLabelExpression>
+				<valueAxisLabelExpression><![CDATA["Value"]]></valueAxisLabelExpression>
+			</plot>
+		</element>
+		<element kind="chart" chartType="highLow" key="highLow" x="0" y="200" width="555" height="190" customizerClass="net.sf.jasperreports.charts.CapturingChartCustomizer">
+			<dataset kind="highLow">
+				<seriesExpression><![CDATA[$F{series}]]></seriesExpression>
+				<dateExpression><![CDATA[$F{date}]]></dateExpression>
+				<highExpression><![CDATA[$F{value}]]></highExpression>
+				<lowExpression><![CDATA[$F{value}]]></lowExpression>
+				<openExpression><![CDATA[$F{value}]]></openExpression>
+				<closeExpression><![CDATA[$F{value}]]></closeExpression>
+				<volumeExpression><![CDATA[$F{value}]]></volumeExpression>
+			</dataset>
+			<plot timeAxisLabelColor="#110000" timeAxisTickLabelColor="#220000" timeAxisLineColor="#330000" valueAxisLabelColor="#004400" valueAxisTickLabelColor="#005500" valueAxisLineColor="#006600">
+				<timeAxisLabelExpression><![CDATA["Time"]]></timeAxisLabelExpression>
+				<valueAxisLabelExpression><![CDATA["Value"]]></valueAxisLabelExpression>
+			</plot>
+		</element>
+		<element kind="chart" chartType="candlestick" key="candlestick" x="0" y="400" width="555" height="190" customizerClass="net.sf.jasperreports.charts.CapturingChartCustomizer">
+			<dataset kind="highLow">
+				<seriesExpression><![CDATA[$F{series}]]></seriesExpression>
+				<dateExpression><![CDATA[$F{date}]]></dateExpression>
+				<highExpression><![CDATA[$F{value}]]></highExpression>
+				<lowExpression><![CDATA[$F{value}]]></lowExpression>
+				<openExpression><![CDATA[$F{value}]]></openExpression>
+				<closeExpression><![CDATA[$F{value}]]></closeExpression>
+				<volumeExpression><![CDATA[$F{value}]]></volumeExpression>
+			</dataset>
+			<plot timeAxisLabelColor="#110000" timeAxisTickLabelColor="#220000" timeAxisLineColor="#330000" valueAxisLabelColor="#004400" valueAxisTickLabelColor="#005500" valueAxisLineColor="#006600">
+				<timeAxisLabelExpression><![CDATA["Time"]]></timeAxisLabelExpression>
+				<valueAxisLabelExpression><![CDATA["Value"]]></valueAxisLabelExpression>
+			</plot>
+		</element>
+		<element kind="chart" chartType="bar3D" key="bar3D" x="0" y="600" width="555" height="190" customizerClass="net.sf.jasperreports.charts.CapturingChartCustomizer">
+			<dataset kind="category">
+				<series>
+					<seriesExpression><![CDATA[$F{series}]]></seriesExpression>
+					<categoryExpression><![CDATA[$F{category}]]></categoryExpression>
+					<valueExpression><![CDATA[$F{value}]]></valueExpression>
+				</series>
+			</dataset>
+			<plot categoryAxisLabelColor="#110000" categoryAxisTickLabelColor="#220000" categoryAxisLineColor="#330000" valueAxisLabelColor="#004400" valueAxisTickLabelColor="#005500" valueAxisLineColor="#006600">
+				<categoryAxisLabelExpression><![CDATA["Category"]]></categoryAxisLabelExpression>
+				<valueAxisLabelExpression><![CDATA["Value"]]></valueAxisLabelExpression>
+			</plot>
+		</element>
+	</summary>
+</jasperReport>

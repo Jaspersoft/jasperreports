@@ -49,6 +49,7 @@ import org.jfree.data.Range;
 
 import net.sf.jasperreports.charts.ChartTheme;
 import net.sf.jasperreports.charts.ChartThemeBundle;
+import net.sf.jasperreports.charts.JRChartDataset;
 import net.sf.jasperreports.charts.fill.DefaultChartTheme;
 import net.sf.jasperreports.charts.type.PlotOrientationEnum;
 import net.sf.jasperreports.charts.type.ScaleTypeEnum;
@@ -491,6 +492,39 @@ public final class ChartUtil
 		}
 	}
 	
+	/**
+	 * Returns a name for a chart dataset type, for use in messages.
+	 *
+	 * @param datasetType one of the dataset type constants in {@link JRChartDataset}
+	 * @return the name of the dataset type, or <code>UNKNOWN</code> for an unrecognized value
+	 */
+	public static String getDatasetTypeName(byte datasetType)
+	{
+		switch (datasetType)
+		{
+			case JRChartDataset.PIE_DATASET:
+				return "PIE";
+			case JRChartDataset.CATEGORY_DATASET:
+				return "CATEGORY";
+			case JRChartDataset.XY_DATASET:
+				return "XY";
+			case JRChartDataset.XYZ_DATASET:
+				return "XYZ";
+			case JRChartDataset.TIMEPERIOD_DATASET:
+				return "TIMEPERIOD";
+			case JRChartDataset.TIMESERIES_DATASET:
+				return "TIMESERIES";
+			case JRChartDataset.HIGHLOW_DATASET:
+				return "HIGHLOW";
+			case JRChartDataset.VALUE_DATASET:
+				return "VALUE";
+			case JRChartDataset.GANTT_DATASET:
+				return "GANTT";
+			default:
+				return "UNKNOWN";
+		}
+	}
+
 	public static final PlotOrientation getPlotOrientation(PlotOrientationEnum plotOrientationEnum)
 	{
 		PlotOrientation plotOrientation = null;

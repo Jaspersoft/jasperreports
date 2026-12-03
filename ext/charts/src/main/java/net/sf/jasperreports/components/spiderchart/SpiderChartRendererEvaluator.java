@@ -203,12 +203,9 @@ public class SpiderChartRendererEvaluator
 				subtitle.setPaint(chartSettings.getSubtitleColor());
 			}
 
-			if (chartSettings.getSubtitleColor() != null)
+			if (chartSettings.getSubtitleFont() != null)
 			{
-				Font subtitleFont = chartSettings.getSubtitleFont() != null 
-				? FontUtil.getInstance(jasperReportsContext).getAwtFont(chartSettings.getSubtitleFont(), Locale.getDefault())
-				: TextTitle.DEFAULT_FONT;
-				subtitle.setFont(subtitleFont);
+				subtitle.setFont(FontUtil.getInstance(jasperReportsContext).getAwtFont(chartSettings.getSubtitleFont(), Locale.getDefault()));
 			}
 			
 			subtitle.setPosition(titleEdge);

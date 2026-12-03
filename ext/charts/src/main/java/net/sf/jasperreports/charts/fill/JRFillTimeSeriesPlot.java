@@ -71,7 +71,7 @@ public class JRFillTimeSeriesPlot extends JRFillChartPlot implements JRTimeSerie
 		valueAxisLabelColor = plot.getOwnValueAxisLabelColor();
 		valueAxisTickLabelFont = parentFactory.getFont(plot.getChart(), plot.getValueAxisTickLabelFont());
 		valueAxisTickLabelColor = plot.getOwnValueAxisTickLabelColor();
-		valueAxisLineColor = plot.getOwnValueAxisTickLabelColor();
+		valueAxisLineColor = plot.getOwnValueAxisLineColor();
 	}
 	
 	@Override

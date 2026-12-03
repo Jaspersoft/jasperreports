@@ -27,6 +27,7 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 
 import net.sf.jasperreports.charts.design.JRDesignGanttSeries;
+import net.sf.jasperreports.engine.JRCloneable;
 import net.sf.jasperreports.engine.xml.JRXmlConstants;
 import net.sf.jasperreports.engine.JRExpression;
 import net.sf.jasperreports.engine.JRHyperlink;
@@ -47,7 +48,7 @@ import net.sf.jasperreports.engine.JRHyperlink;
 	JRXmlConstants.ELEMENT_itemHyperlink
 	})
 @JsonDeserialize(as = JRDesignGanttSeries.class)
-public interface JRGanttSeries {
+public interface JRGanttSeries extends JRCloneable {
 
 	/**
 	 * @return the expression of the series name

@@ -124,6 +124,7 @@ import net.sf.jasperreports.charts.type.EdgeEnum;
 import net.sf.jasperreports.charts.type.MeterShapeEnum;
 import net.sf.jasperreports.charts.type.PlotOrientationEnum;
 import net.sf.jasperreports.charts.type.ScaleTypeEnum;
+import net.sf.jasperreports.charts.type.ValueLocationEnum;
 import net.sf.jasperreports.charts.util.ChartUtil;
 import net.sf.jasperreports.charts.util.JRMeterInterval;
 import net.sf.jasperreports.engine.JRException;
@@ -1800,8 +1801,9 @@ public class DefaultChartTheme implements ChartTheme
 			}
 		}
 
-		// Set the location of where the value is displayed
-		switch (jrPlot.getValueLocation())
+		// Set the location of where the value is displayed; when not set, the value is displayed in the bulb
+		ValueLocationEnum valueLocation = jrPlot.getValueLocation() == null ? ValueLocationEnum.BULB : jrPlot.getValueLocation();
+		switch (valueLocation)
 		{
 		  case NONE:
 			 chartPlot.setValueLocation(ThermometerPlot.NONE);
@@ -1887,8 +1889,12 @@ public class DefaultChartTheme implements ChartTheme
 		}
 		scale.setMajorTickStroke(new BasicStroke(1f));
 		scale.setMinorTickStroke(new BasicStroke(0.3f));
-		scale.setMajorTickPaint(jrPlot.getTickColor());
-		scale.setMinorTickPaint(jrPlot.getTickColor());
+		// StandardDialScale rejects null paints; keep the scale defaults when no tick color is set
+		if (jrPlot.getTickColor() != null)
+		{
+			scale.setMajorTickPaint(jrPlot.getTickColor());
+			scale.setMinorTickPaint(jrPlot.getTickColor());
+		}
 
 		scale.setTickLabelsVisible(true);
 		scale.setFirstTickLabelVisible(true);
@@ -2097,7 +2103,8 @@ public class DefaultChartTheme implements ChartTheme
 		if (axis instanceof NumberAxis)
 		{
 			NumberAxis numberAxis = (NumberAxis)axis;
-			int axisRange = (int)numberAxis.getRange().getLength();
+			// keep the fractional part: an int cast would drop axis ranges shorter than 1
+			double axisRange = numberAxis.getRange().getLength();
 			
 			if (axisIntegerUnit)
 			{
@@ -2107,7 +2114,8 @@ public class DefaultChartTheme implements ChartTheme
 			}
 			else if (axisRange > 0)
 			{
-				if (tickInterval != null)
+				// tick units must be positive; ignore invalid tick interval/count properties
+				if (tickInterval != null && tickInterval.doubleValue() > 0)
 				{
 					if (numberAxis.getNumberFormatOverride() != null)
 					{
@@ -2118,7 +2126,7 @@ public class DefaultChartTheme implements ChartTheme
 						numberAxis.setTickUnit(new NumberTickUnit(tickInterval.doubleValue(), NumberFormat.getNumberInstance(getLocale())));
 					}
 				}
-				else if (tickCount != null)
+				else if (tickCount != null && tickCount > 0)
 				{
 					if (numberAxis.getNumberFormatOverride() != null)
 					{

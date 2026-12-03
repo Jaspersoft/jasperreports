@@ -30,11 +30,11 @@ import net.sf.jasperreports.charts.JRGanttSeries;
 import net.sf.jasperreports.charts.design.ChartsVerifier;
 import net.sf.jasperreports.engine.JRConstants;
 import net.sf.jasperreports.engine.JRExpressionCollector;
+import net.sf.jasperreports.engine.util.JRCloneUtils;
 
 /**
  * @author Peter Risko (peter@risko.hu)
  */
-//FIXME clone
 public class JRBaseGanttDataset extends JRBaseChartDataset implements JRGanttDataset {
 
 	/**
@@ -107,6 +107,14 @@ public class JRBaseGanttDataset extends JRBaseChartDataset implements JRGanttDat
 	public void validate(ChartsVerifier verifier)
 	{
 		verifier.verify(this);
+	}
+
+	@Override
+	public Object clone()
+	{
+		JRBaseGanttDataset clone = (JRBaseGanttDataset)super.clone();
+		clone.ganttSeries = JRCloneUtils.cloneArray(ganttSeries);
+		return clone;
 	}
 
 }

@@ -72,7 +72,7 @@ public class JRFillHighLowPlot extends JRFillChartPlot implements JRHighLowPlot
 		valueAxisLabelColor = highLowPlot.getOwnValueAxisLabelColor();
 		valueAxisTickLabelFont = parentFactory.getFont(highLowPlot.getChart(), highLowPlot.getValueAxisTickLabelFont());
 		valueAxisTickLabelColor = highLowPlot.getOwnValueAxisTickLabelColor();
-		valueAxisLineColor = highLowPlot.getOwnValueAxisTickLabelColor();
+		valueAxisLineColor = highLowPlot.getOwnValueAxisLineColor();
 	}
 
 	@Override

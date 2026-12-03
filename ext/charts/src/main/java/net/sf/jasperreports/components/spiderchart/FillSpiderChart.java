@@ -124,7 +124,9 @@ public class FillSpiderChart extends BaseFillComponent implements JRFillCloneabl
 	 */
 	protected void evaluateRenderer(byte evaluation) throws JRException
 	{
-		maxValue = (Double) fillContext.evaluate(getPlot().getMaxValueExpression(), evaluation);
+		// the expression may return any Number (for example an Integer), not only a Double
+		Number maxValueNumber = (Number) fillContext.evaluate(getPlot().getMaxValueExpression(), evaluation);
+		maxValue = maxValueNumber == null ? null : maxValueNumber.doubleValue();
 		titleText = JRStringUtil.getString(fillContext.evaluate(getChartSettings().getTitleExpression(), evaluation));
 		subtitleText = JRStringUtil.getString(fillContext.evaluate(getChartSettings().getSubtitleExpression(), evaluation));
 		anchorName = JRStringUtil.getString(fillContext.evaluate(getChartSettings().getAnchorNameExpression(), evaluation));

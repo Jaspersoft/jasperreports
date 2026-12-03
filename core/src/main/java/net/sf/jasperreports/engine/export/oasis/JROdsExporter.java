@@ -84,6 +84,7 @@ import net.sf.jasperreports.engine.util.ImageUtil.Insets;
 import net.sf.jasperreports.engine.util.JRPenUtil;
 import net.sf.jasperreports.engine.util.JRStringUtil;
 import net.sf.jasperreports.engine.util.JRStyledText;
+import net.sf.jasperreports.engine.util.Pair;
 import net.sf.jasperreports.export.OdsExporterConfiguration;
 import net.sf.jasperreports.export.OdsReportConfiguration;
 import net.sf.jasperreports.export.XlsReportConfiguration;
@@ -567,6 +568,10 @@ public class JROdsExporter extends JRXlsAbstractExporter<OdsReportConfiguration,
 			double cropRight = 0;
 			
 			double angle = 0;
+			
+			// the image's own size, in report pixels, which the crops are computed from
+			double normalWidth = availableImageWidth;
+			double normalHeight = availableImageHeight;
 
 			switch (imageElement.getScaleImage())
 			{
@@ -609,9 +614,6 @@ public class JROdsExporter extends JRXlsAbstractExporter<OdsReportConfiguration,
 				}
 				case CLIP :
 				{
-					double normalWidth = availableImageWidth;
-					double normalHeight = availableImageHeight;
-
 					DimensionRenderable dimensionRenderer = imageRenderersCache.getDimensionRenderable(renderer);
 					Dimension2D dimension = dimensionRenderer == null ? null :  dimensionRenderer.getDimension(getJasperReportsContext());
 					if (dimension != null)
@@ -818,9 +820,6 @@ public class JROdsExporter extends JRXlsAbstractExporter<OdsReportConfiguration,
 				case RETAIN_SHAPE :
 				default :
 				{
-					double normalWidth = availableImageWidth;
-					double normalHeight = availableImageHeight;
-
 					Dimension2D dimension = null;
 //					if (!isLazy)
 //					{
@@ -920,7 +919,7 @@ public class JROdsExporter extends JRXlsAbstractExporter<OdsReportConfiguration,
 			}
 
 
-			String imagePath = 
+			Pair<String, Dimension> imagePath = 
 				documentBuilder.getImagePath(
 					renderer, 
 					new Dimension(imageWidth, imageHeight),
@@ -930,9 +929,22 @@ public class JROdsExporter extends JRXlsAbstractExporter<OdsReportConfiguration,
 					imageRenderersCache
 					);
 
+			// the crops are in report pixels, while fo:clip is measured against the image data; a raster written as loaded
+			// has one pixel per report pixel, but a rendered one has image DPI / report DPI, rounded down to whole pixels
+			Dimension pixelSize = imagePath.second();
+			if (pixelSize != null)
+			{
+				double scaleX = pixelSize.getWidth() / normalWidth;
+				double scaleY = pixelSize.getHeight() / normalHeight;
+				cropLeft *= scaleX;
+				cropRight *= scaleX;
+				cropTop *= scaleY;
+				cropBottom *= scaleY;
+			}
+
 			return 
 				new InternalImageProcessorResult(
-					imagePath, 
+					imagePath.first(), 
 					imageWidth,
 					imageHeight,
 					xoffset,

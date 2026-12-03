@@ -72,7 +72,7 @@ public class JRFillCandlestickPlot extends JRFillChartPlot implements JRCandlest
 		valueAxisLabelColor = candlestickPlot.getOwnValueAxisLabelColor();
 		valueAxisTickLabelFont = parentFactory.getFont(candlestickPlot.getChart(), candlestickPlot.getValueAxisTickLabelFont());
 		valueAxisTickLabelColor = candlestickPlot.getOwnValueAxisTickLabelColor();
-		valueAxisLineColor = candlestickPlot.getOwnValueAxisTickLabelColor();
+		valueAxisLineColor = candlestickPlot.getOwnValueAxisLineColor();
 	}
 
 	@Override

@@ -1131,10 +1131,10 @@ public class JRRtfExporter extends JRAbstractExporter<RtfReportConfiguration, Rt
 			
 			if (imageProcessorResult != null)//FIXMERTF draw image background for null images, like the other exporters do
 			{
-				int imageWidth = 0;
-				int imageHeight = 0;
-				int xoffset = 0;
-				int yoffset = 0;
+				float imageWidth = 0;
+				float imageHeight = 0;
+				float xoffset = 0;
+				float yoffset = 0;
 				float cropTop = 0;
 				float cropLeft = 0;
 				float cropBottom = 0;
@@ -1151,8 +1151,8 @@ public class JRRtfExporter extends JRAbstractExporter<RtfReportConfiguration, Rt
 						Dimension2D dimension = imageProcessorResult.dimension;
 						if (dimension != null)
 						{
-							normalWidth = (int) dimension.getWidth();
-							normalHeight = (int) dimension.getHeight();
+							normalWidth = (float) dimension.getWidth();
+							normalHeight = (float) dimension.getHeight();
 						}
 
 						switch (printImage.getRotation())
@@ -1346,8 +1346,8 @@ public class JRRtfExporter extends JRAbstractExporter<RtfReportConfiguration, Rt
 						Dimension2D dimension = imageProcessorResult.dimension;
 						if (dimension != null)
 						{
-							normalWidth = (int) dimension.getWidth();
-							normalHeight = (int) dimension.getHeight();
+							normalWidth = (float) dimension.getWidth();
+							normalHeight = (float) dimension.getHeight();
 						}
 
 						float ratioX = 1f;
@@ -1365,10 +1365,10 @@ public class JRRtfExporter extends JRAbstractExporter<RtfReportConfiguration, Rt
 								ratioY = availableImageHeight / normalWidth;
 								ratioX = ratioX < ratioY ? ratioX : ratioY;
 								ratioY = ratioX;
-								imageWidth = (int)(normalHeight * ratioX);
-								imageHeight = (int)(normalWidth * ratioY);
-								xoffset = (int) (ImageUtil.getYAlignFactor(printImage) * (availableImageWidth - imageWidth));
-								yoffset = (int) ((1f - ImageUtil.getXAlignFactor(printImage)) * (availableImageHeight - imageHeight));
+								imageWidth = normalHeight * ratioX;
+								imageHeight = normalWidth * ratioY;
+								xoffset = ImageUtil.getYAlignFactor(printImage) * (availableImageWidth - imageWidth);
+								yoffset = (1f - ImageUtil.getXAlignFactor(printImage)) * (availableImageHeight - imageHeight);
 								angle = -90;
 								break;
 							case RIGHT:
@@ -1381,10 +1381,10 @@ public class JRRtfExporter extends JRAbstractExporter<RtfReportConfiguration, Rt
 								ratioY = availableImageHeight / normalWidth;
 								ratioX = ratioX < ratioY ? ratioX : ratioY;
 								ratioY = ratioX;
-								imageWidth = (int)(normalHeight * ratioX);
-								imageHeight = (int)(normalWidth * ratioY);
-								xoffset = (int) ((1f - ImageUtil.getYAlignFactor(printImage)) * (availableImageWidth - imageWidth));
-								yoffset = (int) (ImageUtil.getXAlignFactor(printImage) * (availableImageHeight - imageHeight));
+								imageWidth = normalHeight * ratioX;
+								imageHeight = normalWidth * ratioY;
+								xoffset = (1f - ImageUtil.getYAlignFactor(printImage)) * (availableImageWidth - imageWidth);
+								yoffset = ImageUtil.getXAlignFactor(printImage) * (availableImageHeight - imageHeight);
 								angle = 90;
 								break;
 							case UPSIDE_DOWN:
@@ -1392,10 +1392,10 @@ public class JRRtfExporter extends JRAbstractExporter<RtfReportConfiguration, Rt
 								ratioY = availableImageHeight / normalHeight;
 								ratioX = ratioX < ratioY ? ratioX : ratioY;
 								ratioY = ratioX;
-								imageWidth = (int)(normalWidth * ratioX);
-								imageHeight = (int)(normalHeight * ratioY);
-								xoffset = (int) ((1f - ImageUtil.getXAlignFactor(printImage)) * (availableImageWidth - imageWidth));
-								yoffset = (int) ((1f - ImageUtil.getYAlignFactor(printImage)) * (availableImageHeight - imageHeight));
+								imageWidth = normalWidth * ratioX;
+								imageHeight = normalHeight * ratioY;
+								xoffset = (1f - ImageUtil.getXAlignFactor(printImage)) * (availableImageWidth - imageWidth);
+								yoffset = (1f - ImageUtil.getYAlignFactor(printImage)) * (availableImageHeight - imageHeight);
 								angle = 180;
 								break;
 							case NONE:
@@ -1404,10 +1404,10 @@ public class JRRtfExporter extends JRAbstractExporter<RtfReportConfiguration, Rt
 								ratioY = availableImageHeight / normalHeight;
 								ratioX = ratioX < ratioY ? ratioX : ratioY;
 								ratioY = ratioX;
-								imageWidth = (int)(normalWidth * ratioX);
-								imageHeight = (int)(normalHeight * ratioY);
-								xoffset = (int) (ImageUtil.getXAlignFactor(printImage) * (availableImageWidth - imageWidth));
-								yoffset = (int) (ImageUtil.getYAlignFactor(printImage) * (availableImageHeight - imageHeight));
+								imageWidth = normalWidth * ratioX;
+								imageHeight = normalHeight * ratioY;
+								xoffset = ImageUtil.getXAlignFactor(printImage) * (availableImageWidth - imageWidth);
+								yoffset = ImageUtil.getYAlignFactor(printImage) * (availableImageHeight - imageHeight);
 								angle = 0;
 								break;
 						}

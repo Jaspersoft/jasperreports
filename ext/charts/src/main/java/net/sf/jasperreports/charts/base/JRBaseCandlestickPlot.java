@@ -121,7 +121,7 @@ public class JRBaseCandlestickPlot extends JRBaseChartPlot implements JRCandlest
 		valueAxisTickLabelColor = candlestickPlot.getOwnValueAxisTickLabelColor();
 		valueAxisTickLabelMask = candlestickPlot.getValueAxisTickLabelMask();
 		valueAxisVerticalTickLabels = candlestickPlot.getValueAxisVerticalTickLabels();
-		valueAxisLineColor = candlestickPlot.getOwnValueAxisTickLabelColor();
+		valueAxisLineColor = candlestickPlot.getOwnValueAxisLineColor();
 	}
 
 
