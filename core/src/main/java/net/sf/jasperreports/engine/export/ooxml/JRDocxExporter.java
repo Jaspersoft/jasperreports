@@ -1365,8 +1365,8 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 								ratioY = availableImageHeight / normalWidth;
 								ratioX = ratioX < ratioY ? ratioX : ratioY;
 								ratioY = ratioX;
-								imageWidth = (int)(normalHeight * ratioX);
-								imageHeight = (int)(normalWidth * ratioY);
+								imageWidth = normalHeight * ratioX;
+								imageHeight = normalWidth * ratioY;
 								xoffset = (availableImageWidth - availableImageHeight) / 2;
 								yoffset = - (availableImageWidth - availableImageHeight) / 2;
 								cropLeft = ImageUtil.getXAlignFactor(image) * (availableImageHeight - imageHeight) / availableImageHeight;
@@ -1387,8 +1387,8 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 								ratioY = availableImageHeight / normalWidth;
 								ratioX = ratioX < ratioY ? ratioX : ratioY;
 								ratioY = ratioX;
-								imageWidth = (int)(normalHeight * ratioX);
-								imageHeight = (int)(normalWidth * ratioY);
+								imageWidth = normalHeight * ratioX;
+								imageHeight = normalWidth * ratioY;
 								xoffset = (availableImageWidth - availableImageHeight) / 2;
 								yoffset = - (availableImageWidth - availableImageHeight) / 2;
 								cropLeft = ImageUtil.getXAlignFactor(image) * (availableImageHeight - imageHeight) / availableImageHeight;
@@ -1404,8 +1404,8 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 								ratioY = availableImageHeight / normalHeight;
 								ratioX = ratioX < ratioY ? ratioX : ratioY;
 								ratioY = ratioX;
-								imageWidth = (int)(normalWidth * ratioX);
-								imageHeight = (int)(normalHeight * ratioY);
+								imageWidth = normalWidth * ratioX;
+								imageHeight = normalHeight * ratioY;
 								cropLeft = ImageUtil.getXAlignFactor(image) * (availableImageWidth - imageWidth) / availableImageWidth;
 								cropRight = (1f - ImageUtil.getXAlignFactor(image)) * (availableImageWidth - imageWidth) / availableImageWidth;
 								cropTop = ImageUtil.getYAlignFactor(image) * (availableImageHeight - imageHeight) / availableImageHeight;
@@ -1420,8 +1420,8 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 								ratioY = availableImageHeight / normalHeight;
 								ratioX = ratioX < ratioY ? ratioX : ratioY;
 								ratioY = ratioX;
-								imageWidth = (int)(normalWidth * ratioX);
-								imageHeight = (int)(normalHeight * ratioY);
+								imageWidth = normalWidth * ratioX;
+								imageHeight = normalHeight * ratioY;
 								cropLeft = ImageUtil.getXAlignFactor(image) * (availableImageWidth - imageWidth) / availableImageWidth;
 								cropRight = (1f - ImageUtil.getXAlignFactor(image)) * (availableImageWidth - imageWidth) / availableImageWidth;
 								cropTop = ImageUtil.getYAlignFactor(image) * (availableImageHeight - imageHeight) / availableImageHeight;
