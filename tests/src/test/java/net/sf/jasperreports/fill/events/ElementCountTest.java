@@ -48,7 +48,9 @@ import net.sf.jasperreports.engine.JasperReport;
 import net.sf.jasperreports.engine.SimpleJasperReportsContext;
 import net.sf.jasperreports.engine.base.JRVirtualPrintPage;
 import net.sf.jasperreports.engine.fill.JRFillContext;
+import net.sf.jasperreports.engine.fill.JRFiller;
 import net.sf.jasperreports.engine.fill.JRGzipVirtualizer;
+import net.sf.jasperreports.engine.fill.ReportFiller;
 import net.sf.jasperreports.engine.fill.events.PrintElementAddedEvent;
 import net.sf.jasperreports.engine.fill.events.ReportFillEndedEvent;
 import net.sf.jasperreports.engine.fill.events.ReportFillListenerProvider;
@@ -233,6 +235,43 @@ public class ElementCountTest
 		assert Boolean.FALSE.equals(fill.success);
 		// the elements of the first two records
 		assert fill.elementCount.sum() == 2 : "counted " + fill.elementCount.sum();
+	}
+
+	@Test
+	public void elementCountAddedListeners() throws JRException, IOException
+	{
+		JasperReport report = compile("net/sf/jasperreports/fill/events/ElementCountNestedFrames.jrxml");
+		Map<String, Object> params = reportParameters(parameters("FramesReport", 
+				compile("net/sf/jasperreports/virtualization/VirtualizedFrames.jrxml")), false);
+		
+		// listeners added directly to the filler, no listener provider extensions
+		FillCount fillCount = new FillCount();
+		ReportFiller filler = JRFiller.createReportFiller(new SimpleJasperReportsContext(), report);
+		filler.addFillEventListener(PrintElementAddedEvent.class, 
+				event -> fillCount.elementCount.add(event.getDeepElementCount()));
+		filler.addFillEventListener(ReportFillEndedEvent.class, event ->
+		{
+			fillCount.endedEvents.incrementAndGet();
+			fillCount.success = event.isSuccess();
+			fillCount.endedPrint = event.getJasperPrint();
+		});
+		JasperPrint print = filler.fill(params);
+		
+		checkEnded(fillCount, print);
+		int expectedCount = deepCount(print);
+		assert expectedCount > 0;
+		assert fillCount.elementCount.sum() == expectedCount 
+				: "counted " + fillCount.elementCount.sum() + " elements, expected " + expectedCount;
+		
+		try
+		{
+			filler.addFillEventListener(ReportFillEndedEvent.class, event -> {});
+			assert false : "adding listeners after the fill expected to fail";
+		}
+		catch (IllegalStateException e)
+		{
+			// expected
+		}
 	}
 
 	protected void checkEnded(FillCount fill, JasperPrint print)

@@ -34,4 +34,9 @@
 		<differenceType>7012</differenceType>
 		<method>int totalDeepSize()</method>
 	</difference>
+	<difference>
+		<className>net/sf/jasperreports/engine/fill/ReportFiller</className>
+		<differenceType>7012</differenceType>
+		<method>void addFillEventListener(java.lang.Class, net.sf.jasperreports.engine.fill.events.ReportEventListener)</method>
+	</difference>
 </differences>

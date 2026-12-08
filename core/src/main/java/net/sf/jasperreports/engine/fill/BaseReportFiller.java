@@ -26,6 +26,7 @@ package net.sf.jasperreports.engine.fill;
 import java.awt.Color;
 import java.sql.Connection;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -56,7 +57,10 @@ import net.sf.jasperreports.engine.PrintPart;
 import net.sf.jasperreports.engine.ReportContext;
 import net.sf.jasperreports.engine.SimplePrintPart;
 import net.sf.jasperreports.engine.fill.events.FillEvents;
+import net.sf.jasperreports.engine.fill.events.RegisteredListener;
+import net.sf.jasperreports.engine.fill.events.ReportEventListener;
 import net.sf.jasperreports.engine.fill.events.ReportFillEndedEvent;
+import net.sf.jasperreports.engine.fill.events.ReportFillEvent;
 import net.sf.jasperreports.engine.type.CalculationEnum;
 import net.sf.jasperreports.engine.util.DefaultFormatFactory;
 import net.sf.jasperreports.engine.util.FormatFactory;
@@ -127,6 +131,9 @@ public abstract class BaseReportFiller implements ReportFiller
 	private boolean threadInterrupted;
 
 	protected FillListener fillListener;
+	
+	// listeners added for this fill, null if none were added
+	private List<RegisteredListener<ReportFillEvent>> fillEventListeners;
 	
 	protected int usedPageWidth = 0;
 
@@ -269,6 +276,41 @@ public abstract class BaseReportFiller implements ReportFiller
 	public void addFillListener(FillListener fillListener)
 	{
 		this.fillListener = CompositeFillListener.addListener(this.fillListener, fillListener);
+	}
+	
+	@SuppressWarnings("unchecked")
+	@Override
+	public <T extends ReportFillEvent> void addFillEventListener(Class<T> eventType, 
+			ReportEventListener<? super T> listener)
+	{
+		if (isSubreport())
+		{
+			throw new IllegalStateException("Fill event listeners can only be added to the master report filler");
+		}
+		
+		// the listeners are collected when the fill context is initialized at the start of the fill
+		if (fillContext.getFillEvents() != null)
+		{
+			throw new IllegalStateException("Fill event listeners need to be added before the fill starts");
+		}
+		
+		if (fillEventListeners == null)
+		{
+			fillEventListeners = new ArrayList<>();
+		}
+		fillEventListeners.add(new RegisteredListener<ReportFillEvent>(eventType, 
+				(ReportEventListener<ReportFillEvent>) listener));
+	}
+	
+	/**
+	 * Returns the fill event listeners added to this filler.
+	 * 
+	 * @return the list of listeners, possibly empty
+	 * @see #addFillEventListener(Class, ReportEventListener)
+	 */
+	protected List<RegisteredListener<ReportFillEvent>> getFillEventListeners()
+	{
+		return fillEventListeners == null ? Collections.emptyList() : fillEventListeners;
 	}
 
 	public JasperReportsContext getJasperReportsContext()

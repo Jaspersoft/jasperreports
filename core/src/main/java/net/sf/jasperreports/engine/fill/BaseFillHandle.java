@@ -37,6 +37,8 @@ import net.sf.jasperreports.engine.JRException;
 import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.JasperReport;
 import net.sf.jasperreports.engine.JasperReportsContext;
+import net.sf.jasperreports.engine.fill.events.ReportEventListener;
+import net.sf.jasperreports.engine.fill.events.ReportFillEvent;
 
 /**
  * Base class used to perform report filling asychronously.
@@ -104,6 +106,24 @@ public abstract class BaseFillHandle implements FillHandle
 	public void addFillListener(FillListener listener)
 	{
 		filler.addFillListener(listener);
+	}
+
+	/**
+	 * Adds a listener for a type of events triggered during the report fill.
+	 * 
+	 * <p>
+	 * The listener only applies to the fill started by this handle,
+	 * and it needs to be added before the fill is started.
+	 * </p>
+	 * 
+	 * @param eventType the type of events
+	 * @param listener the listener
+	 * @see ReportFiller#addFillEventListener(Class, ReportEventListener)
+	 */
+	public <T extends ReportFillEvent> void addFillEventListener(Class<T> eventType, 
+			ReportEventListener<? super T> listener)
+	{
+		filler.addFillEventListener(eventType, listener);
 	}
 
 

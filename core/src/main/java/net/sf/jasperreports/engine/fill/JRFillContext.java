@@ -153,7 +153,7 @@ public class JRFillContext
 	
 	public void init()
 	{
-		fillEvents = new FillEvents(this);
+		fillEvents = new FillEvents(this, masterFiller.getFillEventListeners());
 	}
 
 	public FillEvents getFillEvents()

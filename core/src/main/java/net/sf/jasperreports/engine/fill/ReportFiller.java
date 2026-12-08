@@ -31,6 +31,9 @@ import org.apache.commons.javaflow.api.continuable;
 import net.sf.jasperreports.engine.JRDataSource;
 import net.sf.jasperreports.engine.JRException;
 import net.sf.jasperreports.engine.JasperPrint;
+import net.sf.jasperreports.engine.fill.events.ReportEventListener;
+import net.sf.jasperreports.engine.fill.events.ReportFillEvent;
+import net.sf.jasperreports.engine.fill.events.ReportFillListenerProvider;
 
 /**
  * @author Lucian Chirita (lucianc@users.sourceforge.net)
@@ -48,6 +51,22 @@ public interface ReportFiller
 	JasperPrint fill(Map<String, Object> parameters) throws JRException;
 
 	void addFillListener(FillListener listener);
+
+	/**
+	 * Adds a listener for a type of events triggered during the fill of this report.
+	 * 
+	 * <p>
+	 * Unlike listeners produced by {@link ReportFillListenerProvider} extensions, which are created for every fill,
+	 * listeners added by this method only apply to the fill of this filler.
+	 * The listeners need to be added before the fill starts, and only on the filler of the master report.
+	 * </p>
+	 * 
+	 * @param eventType the type of events
+	 * @param listener the listener
+	 * @see ReportFillListenerProvider.ListenerConsumer
+	 */
+	<T extends ReportFillEvent> void addFillEventListener(Class<T> eventType, 
+			ReportEventListener<? super T> listener);
 
 	void cancelFill() throws JRException;
 

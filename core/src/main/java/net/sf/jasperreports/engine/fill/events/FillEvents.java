@@ -23,6 +23,8 @@
  */
 package net.sf.jasperreports.engine.fill.events;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -43,7 +45,20 @@ public class FillEvents
 	
 	public FillEvents(JRFillContext fillContext)
 	{
-		List<RegisteredListener<ReportFillEvent>> fillListeners = collectFillListeners(fillContext);
+		this(fillContext, Collections.emptyList());
+	}
+	
+	/**
+	 * Creates the fill events for a report fill.
+	 * 
+	 * @param fillContext the fill context
+	 * @param addedListeners listeners added for the fill, in addition to the ones produced by
+	 * {@link ReportFillListenerProvider} extensions
+	 */
+	public FillEvents(JRFillContext fillContext, List<RegisteredListener<ReportFillEvent>> addedListeners)
+	{
+		List<RegisteredListener<ReportFillEvent>> fillListeners = new ArrayList<>(collectFillListeners(fillContext));
+		fillListeners.addAll(addedListeners);
 		this.listeners = fillListeners.isEmpty() ? null : new ListenerRegistry<>(fillListeners);
 	}
 
