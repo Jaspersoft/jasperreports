@@ -1,0 +1,36 @@
+<jasperReport name="ElementCountNestedFrames" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="30" bottomMargin="30" uuid="9d4f1a2b-3c4d-4e5f-8a6b-7c8d9e0f1a21">
+	<property name="net.sf.jasperreports.virtual.page.element.size" value="5"/>
+	<property name="net.sf.jasperreports.data.adapter" value="net/sf/jasperreports/virtualization/empty2.jrdax"/>
+	<style name="Sans_Normal" default="true" fontName="DejaVu Sans" fontSize="8.0"/>
+	<parameter name="FramesReport" class="net.sf.jasperreports.engine.JasperReport"/>
+	<detail>
+		<band height="100">
+			<element kind="frame" uuid="2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091" x="0" y="0" width="500" height="100">
+				<element kind="textField" uuid="3c4d5e6f-7081-4923-ab4c-5d6e7f809102" x="0" y="0" width="500" height="20">
+					<expression><![CDATA["outer frame " + $V{REPORT_COUNT}]]></expression>
+				</element>
+				<element kind="textField" uuid="5e6f7081-92a3-4b45-8d6e-7f8091021324" x="0" y="20" width="80" height="20">
+					<expression><![CDATA["outer 2 " + $V{REPORT_COUNT}]]></expression>
+				</element>
+				<element kind="textField" uuid="6f708192-a3b4-4c56-9e7f-809102132435" x="80" y="20" width="80" height="20">
+					<expression><![CDATA["outer 3 " + $V{REPORT_COUNT}]]></expression>
+				</element>
+				<element kind="textField" uuid="708192a3-b4c5-4d67-af80-910213243546" x="160" y="20" width="80" height="20">
+					<expression><![CDATA["outer 4 " + $V{REPORT_COUNT}]]></expression>
+				</element>
+				<element kind="textField" uuid="8192a3b4-c5d6-4e78-b091-021324354657" x="240" y="20" width="80" height="20">
+					<expression><![CDATA["outer 5 " + $V{REPORT_COUNT}]]></expression>
+				</element>
+				<element kind="textField" uuid="92a3b4c5-d6e7-4f89-a102-132435465768" x="320" y="20" width="80" height="20">
+					<expression><![CDATA["outer 6 " + $V{REPORT_COUNT}]]></expression>
+				</element>
+				<element kind="textField" uuid="a3b4c5d6-e7f8-4a9a-b213-243546576879" x="400" y="20" width="80" height="20">
+					<expression><![CDATA["outer 7 " + $V{REPORT_COUNT}]]></expression>
+				</element>
+				<element kind="subreport" uuid="4d5e6f70-8192-4a34-bc5d-6e7f80910213" x="0" y="40" width="500" height="60">
+					<expression><![CDATA[$P{FramesReport}]]></expression>
+				</element>
+			</element>
+		</band>
+	</detail>
+</jasperReport>

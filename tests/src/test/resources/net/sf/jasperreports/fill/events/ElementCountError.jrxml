@@ -1,0 +1,11 @@
+<jasperReport name="ElementCountError" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="30" bottomMargin="30" uuid="7e8f9a0b-1c2d-4e3f-9a4b-5c6d7e8f9a31">
+	<property name="net.sf.jasperreports.data.adapter" value="net/sf/jasperreports/virtualization/empty40.jrdax"/>
+	<style name="Sans_Normal" default="true" fontName="DejaVu Sans" fontSize="8.0"/>
+	<detail>
+		<band height="20">
+			<element kind="textField" uuid="8f9a0b1c-2d3e-4f40-ab5c-6d7e8f9a0b41" x="0" y="0" width="500" height="20">
+				<expression><![CDATA["value " + (100 / ($V{REPORT_COUNT} - 3))]]></expression>
+			</element>
+		</band>
+	</detail>
+</jasperReport>

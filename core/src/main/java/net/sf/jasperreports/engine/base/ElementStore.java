@@ -40,6 +40,34 @@ public interface ElementStore extends VirtualizablePageElements
 		throw new UnsupportedOperationException();
 	}
 
+	/**
+	 * Returns the deep count of the stored elements, including the contents of nested frames
+	 * that have virtualized element lists.
+	 * 
+	 * <p>
+	 * Unlike {@link #deepSize()}, which is used for virtualization thresholds and does not include
+	 * the contents of nested virtualized lists, this count covers all the elements in the store.
+	 * The count is only kept during the report fill.
+	 * </p>
+	 *
+	 * <p>
+	 * The method is called during the report fill, on the stores of the pages being filled,
+	 * when elements are added to or removed from a store and when computing the element counts
+	 * for {@link net.sf.jasperreports.engine.fill.events.PrintElementAddedEvent}.
+	 * Stores that are not used during the fill and that cannot compute the count without
+	 * loading their elements (for instance read-only stores for already generated pages)
+	 * can rely on the default implementation, which throws {@link UnsupportedOperationException}.
+	 * </p>
+	 *
+	 * @return the total deep count of the stored elements
+	 * @throws UnsupportedOperationException if the store does not support the count
+	 * @see net.sf.jasperreports.engine.util.PrintElementCounts
+	 */
+	default int totalDeepSize()
+	{
+		throw new UnsupportedOperationException();
+	}
+
 	JRPrintElement get(int index);
 
 	boolean add(JRPrintElement element);

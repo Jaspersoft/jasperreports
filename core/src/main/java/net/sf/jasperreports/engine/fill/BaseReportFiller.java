@@ -55,6 +55,8 @@ import net.sf.jasperreports.engine.JasperReportsContext;
 import net.sf.jasperreports.engine.PrintPart;
 import net.sf.jasperreports.engine.ReportContext;
 import net.sf.jasperreports.engine.SimplePrintPart;
+import net.sf.jasperreports.engine.fill.events.FillEvents;
+import net.sf.jasperreports.engine.fill.events.ReportFillEndedEvent;
 import net.sf.jasperreports.engine.type.CalculationEnum;
 import net.sf.jasperreports.engine.util.DefaultFormatFactory;
 import net.sf.jasperreports.engine.util.FormatFactory;
@@ -698,6 +700,41 @@ public abstract class BaseReportFiller implements ReportFiller
 	public boolean isMasterReport()
 	{
 		return parent == null;
+	}
+
+	/**
+	 * Triggers the {@link ReportFillEndedEvent} event for the master report fill.
+	 * 
+	 * <p>
+	 * The method is called from <code>finally</code> blocks, an exception thrown by a listener
+	 * is propagated only if the fill was successful so that it does not mask the fill exception.
+	 * </p>
+	 * 
+	 * @param success whether the fill was successful
+	 */
+	protected void fillEnded(boolean success)
+	{
+		// the events are not created if the fill failed before the fill context was initialized
+		FillEvents fillEvents = fillContext.getFillEvents();
+		if (fillEvents == null)
+		{
+			return;
+		}
+		
+		try
+		{
+			fillEvents.triggerEvent(ReportFillEndedEvent.class, 
+					() -> new ReportFillEndedEvent(this, success));
+		}
+		catch (RuntimeException e)
+		{
+			if (success)
+			{
+				throw e;
+			}
+			
+			log.error("Fill " + fillerId + ": error in fill ended listener", e);
+		}
 	}
 
 	/**

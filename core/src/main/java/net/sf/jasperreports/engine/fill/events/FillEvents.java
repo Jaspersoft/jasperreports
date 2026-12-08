@@ -68,6 +68,16 @@ public class FillEvents
 		}).collect(Collectors.toList());
 	}
 
+	/**
+	 * Determines whether any fill listeners have been registered.
+	 * 
+	 * @return whether there are fill listeners
+	 */
+	public boolean hasListeners()
+	{
+		return listeners != null;
+	}
+
 	public <T extends ReportFillEvent> void triggerEvent(Class<T> eventType, Supplier<T> eventSupplier)
 	{
 		if (listeners != null)

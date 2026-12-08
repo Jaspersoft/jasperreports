@@ -74,6 +74,8 @@ import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.JasperReportsContext;
 import net.sf.jasperreports.engine.base.JRBasePrintPage;
 import net.sf.jasperreports.engine.base.JRVirtualPrintPage;
+import net.sf.jasperreports.engine.fill.events.FillEvents;
+import net.sf.jasperreports.engine.fill.events.PrintElementAddedEvent;
 import net.sf.jasperreports.engine.type.BandTypeEnum;
 import net.sf.jasperreports.engine.type.EvaluationTimeEnum;
 import net.sf.jasperreports.engine.type.OrientationEnum;
@@ -677,6 +679,11 @@ public abstract class JRBaseFiller extends BaseReportFiller implements JRDefault
 			{
 				// commit the cached data
 				fillContext.cacheDone();
+			}
+
+			if (parent == null)
+			{
+				fillEnded(success);
 			}
 
 			if (parent != null)
@@ -1350,6 +1357,12 @@ public abstract class JRBaseFiller extends BaseReportFiller implements JRDefault
 			element.setY(element.getY() + offsetY);
 		};
 		
+		// only reporting elements placed on pages of the generated report, 
+		// subreport elements are reported when the parent places them on its pages
+		// null when there are no listeners, to avoid the per element overhead
+		FillEvents fillEvents = fillContext.getFillEvents() != null && fillContext.getFillEvents().hasListeners()
+				&& !isEmbeddedInPage() ? fillContext.getFillEvents() : null;
+		
 		if (isReorderBandElements())
 		{
 			List<JRPrintElement> elements = new ArrayList<>();
@@ -1359,7 +1372,17 @@ public abstract class JRBaseFiller extends BaseReportFiller implements JRDefault
 			{
 				printPage.addElement(element);
 				recordUsedWidth(element);
+				printElementAdded(fillEvents, element);
 			}
+		}
+		else if (fillEvents == null)
+		{
+			// keeping the element consumer without listener calls, this is the most common path
+			band.consumeElement(offsetter.andThen(element ->
+			{
+				printPage.addElement(element);
+				recordUsedWidth(element);
+			}));
 		}
 		else
 		{
@@ -1367,6 +1390,7 @@ public abstract class JRBaseFiller extends BaseReportFiller implements JRDefault
 			{
 				printPage.addElement(element);
 				recordUsedWidth(element);
+				printElementAdded(fillEvents, element);
 			}));
 		}
 		
@@ -1374,6 +1398,33 @@ public abstract class JRBaseFiller extends BaseReportFiller implements JRDefault
 		if (offsetX + contentsWidth + rightMargin > printPageContentsWidth)
 		{
 			printPageContentsWidth = offsetX + contentsWidth + rightMargin;
+		}
+	}
+	
+	/**
+	 * Determines whether the content filled by this filler is embedded in the pages of a parent report.
+	 * 
+	 * <p>
+	 * The content of a child report is embedded in the parent pages exactly when the child report 
+	 * follows the parent pagination, as is the case for subreports.
+	 * Book parts do not follow the parent pagination, their pages are pages of the generated report.
+	 * </p>
+	 * 
+	 * @return <code>true</code> for subreports, 
+	 * <code>false</code> for the master report and for book parts
+	 * @see FillerParent#isParentPagination()
+	 */
+	protected boolean isEmbeddedInPage()
+	{
+		return !isMasterReport() && getBandReportParent().isParentPagination();
+	}
+	
+	protected void printElementAdded(FillEvents fillEvents, JRPrintElement element)
+	{
+		if (fillEvents != null)
+		{
+			fillEvents.triggerEvent(PrintElementAddedEvent.class, 
+					() -> new PrintElementAddedEvent(this, element));
 		}
 	}
 	

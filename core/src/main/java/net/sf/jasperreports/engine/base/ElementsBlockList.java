@@ -148,6 +148,17 @@ public class ElementsBlockList implements ElementStore, Serializable
 	}
 
 	@Override
+	public int totalDeepSize()
+	{
+		int totalDeepSize = 0;
+		for (int idx = 0; idx < blockCount; ++idx)
+		{
+			totalDeepSize += blocks[idx].totalDeepSize();
+		}
+		return totalDeepSize;
+	}
+
+	@Override
 	public JRPrintElement get(int index)
 	{
 		int blockIndex = blockIndex(index);

@@ -1,0 +1,27 @@
+<jasperReport name="ElementCountBook" pageWidth="595" pageHeight="842" sectionType="Part" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="30" bottomMargin="30" uuid="5b0e4c35-0d6c-4a4e-9a51-3c0b1f7f6a01">
+	<property name="net.sf.jasperreports.data.adapter" value="net/sf/jasperreports/virtualization/empty2.jrdax"/>
+	<parameter name="FramesReport" class="net.sf.jasperreports.engine.JasperReport"/>
+	<parameter name="FramesParentReport" class="net.sf.jasperreports.engine.JasperReport"/>
+	<group name="dummy">
+		<expression><![CDATA[1]]></expression>
+		<groupHeader>
+			<part uuid="0c2b6a4e-3f0e-4d7e-8c4a-1f6c2d9b7e11" evaluationTime="Report">
+				<partNameExpression><![CDATA["Delayed part"]]></partNameExpression>
+				<component kind="subreportPart">
+					<expression><![CDATA[$P{FramesParentReport}]]></expression>
+					<parameter name="VirtualizedFramesSubreport">
+						<expression><![CDATA[$P{FramesReport}]]></expression>
+					</parameter>
+				</component>
+			</part>
+		</groupHeader>
+	</group>
+	<detail>
+		<part uuid="6a1d3f2c-9b8e-4c5d-a7f6-2e3b4c5d6e71">
+			<partNameExpression><![CDATA["Part " + $V{REPORT_COUNT}]]></partNameExpression>
+			<component kind="subreportPart">
+				<expression><![CDATA[$P{FramesReport}]]></expression>
+			</component>
+		</part>
+	</detail>
+</jasperReport>

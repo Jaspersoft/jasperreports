@@ -24,7 +24,10 @@
 package net.sf.jasperreports.engine.fill.events;
 
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import net.sf.jasperreports.util.CachingSupplier;
 
@@ -37,17 +40,39 @@ public class ListenerRegistry<T>
 
 	private final List<RegisteredListener<T>> listeners;
 	
+	// the listeners that support each event type, events can be triggered from several threads (e.g. subreports)
+	private final Map<Class<?>, List<RegisteredListener<T>>> eventTypeListeners;
+	
 	public ListenerRegistry(List<RegisteredListener<T>> listeners)
 	{
 		this.listeners = listeners;
+		this.eventTypeListeners = new ConcurrentHashMap<>();
 	}
 
 	public <E extends T> void triggerEvent(Class<E> eventType, Supplier<E> eventSupplier)
 	{
+		// get() first to avoid creating the mapping function on every event, computeIfAbsent only on a miss
+		List<RegisteredListener<T>> typeListeners = eventTypeListeners.get(eventType);
+		if (typeListeners == null)
+		{
+			typeListeners = eventTypeListeners.computeIfAbsent(eventType, this::supportingListeners);
+		}
+		if (typeListeners.isEmpty())
+		{
+			return;
+		}
+		
 		Supplier<E> supplier = CachingSupplier.wrap(eventSupplier);
-		//TODO lucian cache listeners by event type
-		listeners.stream().filter(registeredListener -> registeredListener.supports(eventType))
-			.forEach(registeredListener -> registeredListener.notifyListener(supplier.get()));
+		for (RegisteredListener<T> registeredListener : typeListeners)
+		{
+			registeredListener.notifyListener(supplier.get());
+		}
+	}
+
+	protected List<RegisteredListener<T>> supportingListeners(Class<?> eventType)
+	{
+		return listeners.stream().filter(registeredListener -> registeredListener.supports(eventType))
+				.collect(Collectors.toList());
 	}
 
 }

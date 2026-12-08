@@ -29,4 +29,9 @@
 		<differenceType>7012</differenceType>
 		<method>void removeDelayed(net.sf.jasperreports.engine.part.DelayedPrintPart)</method>
 	</difference>
+	<difference>
+		<className>net/sf/jasperreports/engine/base/ElementStore</className>
+		<differenceType>7012</differenceType>
+		<method>int totalDeepSize()</method>
+	</difference>
 </differences>

@@ -283,6 +283,11 @@ public class PartReportFiller extends BaseReportFiller
 				fillContext.cacheDone();
 			}
 
+			if (parent == null)
+			{
+				fillEnded(success);
+			}
+
 /*			if (parent != null)
 			{
 				parent.unregisterSubfiller(this);

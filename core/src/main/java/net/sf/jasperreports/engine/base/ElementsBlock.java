@@ -43,7 +43,7 @@ import net.sf.jasperreports.engine.fill.JRTemplatePrintFrame;
 import net.sf.jasperreports.engine.fill.JRVirtualizationContext;
 import net.sf.jasperreports.engine.fill.VirtualizationObjectInputStream;
 import net.sf.jasperreports.engine.fill.VirtualizationObjectOutputStream;
-import net.sf.jasperreports.engine.util.VirtualizableElementCounter;
+import net.sf.jasperreports.engine.util.PrintElementCounts;
 
 /**
  * @author Lucian Chirita (lucianc@users.sourceforge.net)
@@ -69,6 +69,8 @@ public class ElementsBlock implements JRVirtualizable<VirtualElementsData>, Elem
 	private transient volatile int size;
 	private transient VirtualElementsData virtualData;
 	private transient int deepElementCount;
+	// deep count that also includes the contents of nested virtualized frames, see PrintElementCounts
+	private transient int totalDeepElementCount;
 	
 	// only kept during the fill and does not get restored on deserialization
 	private transient JRVirtualPrintPage page;
@@ -87,6 +89,7 @@ public class ElementsBlock implements JRVirtualizable<VirtualElementsData>, Elem
 		this.elements = new ArrayList<>();
 		this.size = 0;
 		this.deepElementCount = 0;
+		this.totalDeepElementCount = 0;
 	}
 	
 	public ElementsBlock(JRVirtualizationContext context, JRVirtualPrintPage page, String uid, int size)
@@ -95,7 +98,7 @@ public class ElementsBlock implements JRVirtualizable<VirtualElementsData>, Elem
 		this.page = page;
 		this.uid = uid;
 		this.size = size;
-		//no need to set deepElementCount
+		//no need to set deepElementCount and totalDeepElementCount
 	}
 
 	@Override
@@ -162,6 +165,12 @@ public class ElementsBlock implements JRVirtualizable<VirtualElementsData>, Elem
 		return deepElementCount;
 	}
 
+	@Override
+	public int totalDeepSize()
+	{
+		return totalDeepElementCount;
+	}
+
 	public boolean isEmpty()
 	{
 		return size == 0;
@@ -198,7 +207,8 @@ public class ElementsBlock implements JRVirtualizable<VirtualElementsData>, Elem
 		// check whether we passed the element count threshold.
 		// if the list is empty, allow at least one element to be added
 		// no matter the element count.
-		int elementCount = VirtualizableElementCounter.count(element);
+		PrintElementCounts counts = PrintElementCounts.of(element);
+		int elementCount = counts.getDeepSize();
 		if (!force && !elements.isEmpty())
 		{
 			int pageSize = context.getPageElementSize();
@@ -215,6 +225,7 @@ public class ElementsBlock implements JRVirtualizable<VirtualElementsData>, Elem
 		}
 		
 		deepElementCount += elementCount;
+		totalDeepElementCount += counts.getTotalDeepSize();
 		return true;
 	}
 
@@ -284,8 +295,10 @@ public class ElementsBlock implements JRVirtualizable<VirtualElementsData>, Elem
 			ensureDataAndTouch();
 			
 			JRPrintElement oldElement = elements.get(index);
-			deepElementCount -= VirtualizableElementCounter.count(oldElement);
-			deepElementCount += VirtualizableElementCounter.count(element);
+			PrintElementCounts oldCounts = PrintElementCounts.of(oldElement);
+			PrintElementCounts newCounts = PrintElementCounts.of(element);
+			deepElementCount += newCounts.getDeepSize() - oldCounts.getDeepSize();
+			totalDeepElementCount += newCounts.getTotalDeepSize() - oldCounts.getTotalDeepSize();
 			
 			return elements.set(index, element);
 		}
@@ -306,8 +319,10 @@ public class ElementsBlock implements JRVirtualizable<VirtualElementsData>, Elem
 			JRPrintElement element = elements.remove(index);
 			--size;
 			
-			// decrement the deep count
-			deepElementCount -= VirtualizableElementCounter.count(element);
+			// decrement the deep counts
+			PrintElementCounts counts = PrintElementCounts.of(element);
+			deepElementCount -= counts.getDeepSize();
+			totalDeepElementCount -= counts.getTotalDeepSize();
 
 			if (elements.isEmpty())
 			{
@@ -575,6 +590,7 @@ public class ElementsBlock implements JRVirtualizable<VirtualElementsData>, Elem
 			
 			size = 0;
 			deepElementCount = 0;
+			totalDeepElementCount = 0;
 			// this helps with subreports by immediately releasing the external storage.
 			deregister();
 		}

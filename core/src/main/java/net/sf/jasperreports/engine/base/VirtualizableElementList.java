@@ -107,6 +107,25 @@ public class VirtualizableElementList extends AbstractList<JRPrintElement> imple
 		return store.deepSize();
 	}
 
+	/**
+	 * Returns the deep count of the elements in the list, including the contents of nested
+	 * virtualized frames, without loading virtualized data.
+	 * 
+	 * <p>
+	 * The method is meant to be called from the filling thread, which is the thread that modifies the list.
+	 * It is not synchronized because it is called by element stores while they hold the virtualization context lock,
+	 * and synchronizing would acquire the list monitor and the context lock in the opposite order
+	 * of the other list methods.
+	 * </p>
+	 * 
+	 * @return the total deep count of the elements in the list
+	 * @see ElementStore#totalDeepSize()
+	 */
+	public int totalDeepSize()
+	{
+		return store.totalDeepSize();
+	}
+
 	@Override
 	public synchronized JRPrintElement set(int index, JRPrintElement element)
 	{
