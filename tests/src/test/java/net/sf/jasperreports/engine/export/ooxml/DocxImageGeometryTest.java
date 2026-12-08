@@ -60,23 +60,31 @@ import net.sf.jasperreports.renderers.DimensionRenderable;
 import net.sf.jasperreports.renderers.Graphics2DRenderable;
 
 /**
- * Tests that CLIP and RETAIN_SHAPE images exported to DOCX get the fractional size and position
- * their natural size and alignment call for, rather than whole points.
+ * Tests that CLIP and RETAIN_SHAPE images exported to DOCX are written as frames holding just the visible
+ * part of the picture, at its fractional size and position, rather than as frames the size of the image box
+ * with fillRect insets, which LibreOffice ignores.
  * <p>
- * The geometry is read back from word/document.xml: the picture frame (wp:extent, in EMU)
- * and the fillRect insets (fractions of the frame, in 1/100000 units). The picture is stretched
- * to the frame less its insets, so in the frame its width is the frame width times
- * (1 - left - right), and its left gap is the left inset times the frame width; the same goes
- * for the height. The insets are in the picture's own frame, before rotation, so for 90 and 270
- * degree rotations the frame is the padded area with its width and height swapped.
+ * The geometry is read back from word/document.xml: the frame's position (wp:posOffset) and size
+ * (wp:extent), in EMU, its rotation (a:xfrm rot, in 1/60000 degrees), the part of the picture cropped
+ * away (a:srcRect, fractions of the picture in 1/100000 units) and the fillRect insets, which must be zero.
+ * The frame turns about its centre, so the area it covers on the page is the frame, turned 90 degrees
+ * about its centre for 90 and 270 degree rotations.
  * <p>
- * Every image is 120 x 80 with 4 padding, so 112 x 72 is available to it,
- * and its natural size is the fractional 50.6 x 30.3, so that rounding shows.
+ * The expected geometry follows the image model: the picture is aligned in its own frame, which is the
+ * padded area with its width and height swapped for 90 and 270 degree rotations; the part inside that frame
+ * is shown, and the frame is then turned onto the padded area, its top-left corner ending up bottom-left
+ * for Left rotation, top-right for Right and bottom-right for UpsideDown.
+ * <p>
+ * Every image is 120 x 80 with 4 padding, so 112 x 72 is available to it. The natural size is the fractional
+ * 50.6 x 30.3, so that rounding shows, or 150.6 x 90.3 for a CLIP image larger than its box, which is cropped:
+ * in both directions unrotated, and only across its width when turned 90 degrees, its height fitting in 112.
  */
 public class DocxImageGeometryTest
 {
 	private static final double NATURAL_WIDTH = 50.6;
 	private static final double NATURAL_HEIGHT = 30.3;
+	private static final double LARGE_NATURAL_WIDTH = 150.6;
+	private static final double LARGE_NATURAL_HEIGHT = 90.3;
 
 	private static final int BOX_WIDTH = 120;
 	private static final int BOX_HEIGHT = 80;
@@ -87,16 +95,21 @@ public class DocxImageGeometryTest
 
 	private static final double EMU_PER_POINT = 12700;
 
-	// insets are truncated to 1/100000 of the frame: about 0.001 pt here
-	private static final double INSET_TOLERANCE = 0.01;
+	// EMU are truncated, about 0.0001 pt, and srcRect crops are rounded to 1/100000 of the picture
+	private static final double TOLERANCE = 0.01;
+	private static final double CROP_TOLERANCE = 0.00002;
 
 	private static final RotationEnum[] ROTATIONS = {RotationEnum.NONE, RotationEnum.LEFT, RotationEnum.RIGHT, RotationEnum.UPSIDE_DOWN};
 	private static final HorizontalImageAlignEnum[] H_ALIGNS = {HorizontalImageAlignEnum.LEFT, HorizontalImageAlignEnum.CENTER, HorizontalImageAlignEnum.RIGHT};
 	private static final VerticalImageAlignEnum[] V_ALIGNS = {VerticalImageAlignEnum.TOP, VerticalImageAlignEnum.MIDDLE, VerticalImageAlignEnum.BOTTOM};
 
 	private static final Pattern PICTURE = Pattern.compile(
-		"<wp:extent cx=\"(\\d+)\" cy=\"(\\d+)\"/>"
-		+ ".*?<a:fillRect l=\"(-?\\d+)\" t=\"(-?\\d+)\" r=\"(-?\\d+)\" b=\"(-?\\d+)\"/>",
+		"<wp:positionH relativeFrom=\"column\">\\s*<wp:posOffset>(-?\\d+)</wp:posOffset>"
+		+ ".*?<wp:positionV relativeFrom=\"paragraph\">\\s*<wp:posOffset>(-?\\d+)</wp:posOffset>"
+		+ ".*?<wp:extent cx=\"(\\d+)\" cy=\"(\\d+)\"/>"
+		+ ".*?<a:srcRect l=\"(-?\\d+)\" t=\"(-?\\d+)\" r=\"(-?\\d+)\" b=\"(-?\\d+)\"/>"
+		+ "<a:stretch><a:fillRect l=\"(-?\\d+)\" t=\"(-?\\d+)\" r=\"(-?\\d+)\" b=\"(-?\\d+)\"/>"
+		+ ".*?<a:xfrm rot=\"(-?\\d+)\">",
 		Pattern.DOTALL
 		);
 
@@ -107,10 +120,19 @@ public class DocxImageGeometryTest
 	{
 		private static final long serialVersionUID = 1L;
 
+		private final double width;
+		private final double height;
+
+		FractionalSizeRenderer(double width, double height)
+		{
+			this.width = width;
+			this.height = height;
+		}
+
 		@Override
 		public Dimension2D getDimension(JasperReportsContext jasperReportsContext)
 		{
-			return new SimpleDimension2D(NATURAL_WIDTH, NATURAL_HEIGHT);
+			return new SimpleDimension2D(width, height);
 		}
 
 		@Override
@@ -122,22 +144,35 @@ public class DocxImageGeometryTest
 	}
 
 	/**
-	 * One exported picture: its frame in points, and its fillRect insets as fractions of the frame.
+	 * One exported picture: its frame in points, before rotation, its rotation in degrees,
+	 * and its srcRect crops and fillRect insets as fractions.
 	 */
 	private static class Picture
 	{
-		double frameWidth, frameHeight;
-		double left, top, right, bottom;
+		double x, y, width, height;
+		double angle;
+		double srcLeft, srcTop, srcRight, srcBottom;
+		double fillLeft, fillTop, fillRight, fillBottom;
 	}
 
 	/**
 	 * The picture is shown at its natural size, at the offset its alignment gives in its own frame;
-	 * the insets are negative where it is larger than the frame.
+	 * it fits in the box, so nothing is cropped.
 	 */
 	@Test
 	public void clip() throws JRException, IOException
 	{
-		checkPictures(ScaleImageEnum.CLIP);
+		checkPictures(ScaleImageEnum.CLIP, NATURAL_WIDTH, NATURAL_HEIGHT);
+	}
+
+	/**
+	 * The picture is larger than its box, so only the part its alignment puts in the box is shown,
+	 * and the rest is cropped.
+	 */
+	@Test
+	public void clipLarge() throws JRException, IOException
+	{
+		checkPictures(ScaleImageEnum.CLIP, LARGE_NATURAL_WIDTH, LARGE_NATURAL_HEIGHT);
 	}
 
 	/**
@@ -147,12 +182,12 @@ public class DocxImageGeometryTest
 	@Test
 	public void retainShape() throws JRException, IOException
 	{
-		checkPictures(ScaleImageEnum.RETAIN_SHAPE);
+		checkPictures(ScaleImageEnum.RETAIN_SHAPE, NATURAL_WIDTH, NATURAL_HEIGHT);
 	}
 
-	private void checkPictures(ScaleImageEnum scaleImage) throws JRException, IOException
+	private void checkPictures(ScaleImageEnum scaleImage, double naturalWidth, double naturalHeight) throws JRException, IOException
 	{
-		List<Picture> pictures = export(scaleImage);
+		List<Picture> pictures = export(scaleImage, naturalWidth, naturalHeight);
 		List<String> errors = new ArrayList<>();
 		for (int i = 0; i < pictures.size(); i++)
 		{
@@ -165,26 +200,94 @@ public class DocxImageGeometryTest
 			boolean swapped = rotation == RotationEnum.LEFT || rotation == RotationEnum.RIGHT;
 			double frameWidth = swapped ? AVAILABLE_HEIGHT : AVAILABLE_WIDTH;
 			double frameHeight = swapped ? AVAILABLE_WIDTH : AVAILABLE_HEIGHT;
-			check(errors, label + " frame width", picture.frameWidth, frameWidth, 0);
-			check(errors, label + " frame height", picture.frameHeight, frameHeight, 0);
 
 			double ratio = scaleImage == ScaleImageEnum.RETAIN_SHAPE
-				? Math.min(frameWidth / NATURAL_WIDTH, frameHeight / NATURAL_HEIGHT)
+				? Math.min(frameWidth / naturalWidth, frameHeight / naturalHeight)
 				: 1;
-			double width = NATURAL_WIDTH * ratio;
-			double height = NATURAL_HEIGHT * ratio;
+			double width = naturalWidth * ratio;
+			double height = naturalHeight * ratio;
 
-			check(errors, label + " picture width", frameWidth * (1 - picture.left - picture.right), width, INSET_TOLERANCE);
-			check(errors, label + " picture height", frameHeight * (1 - picture.top - picture.bottom), height, INSET_TOLERANCE);
-			check(errors, label + " picture left gap", picture.left * frameWidth,
-				ImageUtil.getXAlignFactor(hAlign) * (frameWidth - width), INSET_TOLERANCE);
-			check(errors, label + " picture top gap", picture.top * frameHeight,
-				ImageUtil.getYAlignFactor(vAlign) * (frameHeight - height), INSET_TOLERANCE);
+			// the picture in its own frame, and the part of it inside the frame
+			double imageX = ImageUtil.getXAlignFactor(hAlign) * (frameWidth - width);
+			double imageY = ImageUtil.getYAlignFactor(vAlign) * (frameHeight - height);
+			double visibleX = Math.max(0, imageX);
+			double visibleY = Math.max(0, imageY);
+			double visibleWidth = Math.min(frameWidth, imageX + width) - visibleX;
+			double visibleHeight = Math.min(frameHeight, imageY + height) - visibleY;
+
+			check(errors, label + " rotation", picture.angle, angle(rotation), 0);
+			check(errors, label + " fillRect left", picture.fillLeft, 0, 0);
+			check(errors, label + " fillRect top", picture.fillTop, 0, 0);
+			check(errors, label + " fillRect right", picture.fillRight, 0, 0);
+			check(errors, label + " fillRect bottom", picture.fillBottom, 0, 0);
+
+			check(errors, label + " frame width", picture.width, visibleWidth, TOLERANCE);
+			check(errors, label + " frame height", picture.height, visibleHeight, TOLERANCE);
+			check(errors, label + " srcRect left", picture.srcLeft, (visibleX - imageX) / width, CROP_TOLERANCE);
+			check(errors, label + " srcRect top", picture.srcTop, (visibleY - imageY) / height, CROP_TOLERANCE);
+			check(errors, label + " srcRect right", picture.srcRight, (imageX + width - visibleX - visibleWidth) / width, CROP_TOLERANCE);
+			check(errors, label + " srcRect bottom", picture.srcBottom, (imageY + height - visibleY - visibleHeight) / height, CROP_TOLERANCE);
+
+			// where the visible part lands on the padded area, from two opposite corners
+			double[] corner1 = toPaddedArea(rotation, visibleX, visibleY);
+			double[] corner2 = toPaddedArea(rotation, visibleX + visibleWidth, visibleY + visibleHeight);
+			double expectedLeft = Math.min(corner1[0], corner2[0]);
+			double expectedTop = Math.min(corner1[1], corner2[1]);
+			double expectedRight = Math.max(corner1[0], corner2[0]);
+			double expectedBottom = Math.max(corner1[1], corner2[1]);
+
+			// the area the frame covers on the page, turned about its centre
+			double centerX = picture.x + picture.width / 2;
+			double centerY = picture.y + picture.height / 2;
+			double coveredWidth = swapped ? picture.height : picture.width;
+			double coveredHeight = swapped ? picture.width : picture.height;
+			check(errors, label + " left", centerX - coveredWidth / 2, expectedLeft, TOLERANCE);
+			check(errors, label + " top", centerY - coveredHeight / 2, expectedTop, TOLERANCE);
+			check(errors, label + " right", centerX + coveredWidth / 2, expectedRight, TOLERANCE);
+			check(errors, label + " bottom", centerY + coveredHeight / 2, expectedBottom, TOLERANCE);
 		}
 		Assert.assertTrue(errors.isEmpty(), errors.size() + " wrong values:\n" + String.join("\n", errors));
 	}
 
-	private List<Picture> export(ScaleImageEnum scaleImage) throws JRException, IOException
+	/**
+	 * The clockwise rotation the frame is written with, in degrees.
+	 */
+	private static double angle(RotationEnum rotation)
+	{
+		switch (rotation)
+		{
+			case LEFT:
+				return -90;
+			case RIGHT:
+				return 90;
+			case UPSIDE_DOWN:
+				return 180;
+			case NONE:
+			default:
+				return 0;
+		}
+	}
+
+	/**
+	 * Maps a point of the image's own frame to the padded area it is turned onto.
+	 */
+	private static double[] toPaddedArea(RotationEnum rotation, double x, double y)
+	{
+		switch (rotation)
+		{
+			case LEFT:
+				return new double[]{y, AVAILABLE_HEIGHT - x};
+			case RIGHT:
+				return new double[]{AVAILABLE_WIDTH - y, x};
+			case UPSIDE_DOWN:
+				return new double[]{AVAILABLE_WIDTH - x, AVAILABLE_HEIGHT - y};
+			case NONE:
+			default:
+				return new double[]{x, y};
+		}
+	}
+
+	private List<Picture> export(ScaleImageEnum scaleImage, double naturalWidth, double naturalHeight) throws JRException, IOException
 	{
 		int columns = H_ALIGNS.length * V_ALIGNS.length;
 
@@ -194,7 +297,7 @@ public class DocxImageGeometryTest
 		print.setPageHeight(ROTATIONS.length * (BOX_HEIGHT + GAP));
 
 		JRBasePrintPage page = new JRBasePrintPage();
-		FractionalSizeRenderer renderer = new FractionalSizeRenderer();
+		FractionalSizeRenderer renderer = new FractionalSizeRenderer(naturalWidth, naturalHeight);
 		for (int r = 0; r < ROTATIONS.length; r++)
 		{
 			for (int c = 0; c < columns; c++)
@@ -221,12 +324,19 @@ public class DocxImageGeometryTest
 		while (matcher.find())
 		{
 			Picture picture = new Picture();
-			picture.frameWidth = Long.parseLong(matcher.group(1)) / EMU_PER_POINT;
-			picture.frameHeight = Long.parseLong(matcher.group(2)) / EMU_PER_POINT;
-			picture.left = Integer.parseInt(matcher.group(3)) / 100000d;
-			picture.top = Integer.parseInt(matcher.group(4)) / 100000d;
-			picture.right = Integer.parseInt(matcher.group(5)) / 100000d;
-			picture.bottom = Integer.parseInt(matcher.group(6)) / 100000d;
+			picture.x = Long.parseLong(matcher.group(1)) / EMU_PER_POINT;
+			picture.y = Long.parseLong(matcher.group(2)) / EMU_PER_POINT;
+			picture.width = Long.parseLong(matcher.group(3)) / EMU_PER_POINT;
+			picture.height = Long.parseLong(matcher.group(4)) / EMU_PER_POINT;
+			picture.srcLeft = Integer.parseInt(matcher.group(5)) / 100000d;
+			picture.srcTop = Integer.parseInt(matcher.group(6)) / 100000d;
+			picture.srcRight = Integer.parseInt(matcher.group(7)) / 100000d;
+			picture.srcBottom = Integer.parseInt(matcher.group(8)) / 100000d;
+			picture.fillLeft = Integer.parseInt(matcher.group(9)) / 100000d;
+			picture.fillTop = Integer.parseInt(matcher.group(10)) / 100000d;
+			picture.fillRight = Integer.parseInt(matcher.group(11)) / 100000d;
+			picture.fillBottom = Integer.parseInt(matcher.group(12)) / 100000d;
+			picture.angle = Integer.parseInt(matcher.group(13)) / 60000d;
 			pictures.add(picture);
 		}
 		Assert.assertEquals(pictures.size(), ROTATIONS.length * columns, "pictures, one per image");
@@ -267,7 +377,7 @@ public class DocxImageGeometryTest
 	{
 		if (Math.abs(actual - expected) > tolerance)
 		{
-			errors.add(String.format("%s: %.3f, expected %.3f", what, actual, expected));
+			errors.add(String.format("%s: %.5f, expected %.5f", what, actual, expected));
 		}
 	}
 }

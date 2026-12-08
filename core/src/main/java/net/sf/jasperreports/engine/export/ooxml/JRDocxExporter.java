@@ -1438,6 +1438,80 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 					}
 				}
 
+				double pictureX = xoffset;
+				double pictureY = yoffset;
+				double pictureWidth = renderWidth;
+				double pictureHeight = renderHeight;
+
+				double srcLeft = 0;
+				double srcTop = 0;
+				double srcRight = 0;
+				double srcBottom = 0;
+
+				if (anchoredImage)
+				{
+					// The fillRect insets above stretch the picture to the render frame less the insets, negative ones
+					// letting it overflow the frame, which clips it. LibreOffice ignores fillRect insets and stretches the
+					// picture to the whole frame, so the frame is shrunk to the visible part of the picture instead,
+					// and the overflow is cropped from the picture with srcRect. Word shows the same pixels in the same place.
+					// Inline images in header.xml keep the insets, as an inline frame can't be moved to the visible part.
+					double imageX = cropLeft * renderWidth;
+					double imageY = cropTop * renderHeight;
+					double imageWidth = (1 - cropLeft - cropRight) * renderWidth;
+					double imageHeight = (1 - cropTop - cropBottom) * renderHeight;
+
+					double visibleX = Math.max(0, imageX);
+					double visibleY = Math.max(0, imageY);
+					pictureWidth = Math.max(0, Math.min(renderWidth, imageX + imageWidth) - visibleX);
+					pictureHeight = Math.max(0, Math.min(renderHeight, imageY + imageHeight) - visibleY);
+
+					// a picture with no width or height has nothing to crop, and would divide by zero
+					if (imageWidth > 0)
+					{
+						srcLeft = (visibleX - imageX) / imageWidth;
+						srcRight = (imageX + imageWidth - visibleX - pictureWidth) / imageWidth;
+					}
+					if (imageHeight > 0)
+					{
+						srcTop = (visibleY - imageY) / imageHeight;
+						srcBottom = (imageY + imageHeight - visibleY - pictureHeight) / imageHeight;
+					}
+
+					// the frame turns about its centre, so the visible part's centre keeps its offset
+					// from the frame centre, turned by the same angle (clockwise, with y pointing down)
+					double dx = visibleX + pictureWidth / 2 - renderWidth / 2d;
+					double dy = visibleY + pictureHeight / 2 - renderHeight / 2d;
+					double turnedDx;
+					double turnedDy;
+					switch (angle)
+					{
+						case 90:
+							turnedDx = -dy;
+							turnedDy = dx;
+							break;
+						case -90:
+							turnedDx = dy;
+							turnedDy = -dx;
+							break;
+						case 180:
+							turnedDx = -dx;
+							turnedDy = -dy;
+							break;
+						case 0:
+						default:
+							turnedDx = dx;
+							turnedDy = dy;
+							break;
+					}
+					pictureX = xoffset + renderWidth / 2d + turnedDx - pictureWidth / 2;
+					pictureY = yoffset + renderHeight / 2d + turnedDy - pictureHeight / 2;
+
+					cropLeft = 0;
+					cropTop = 0;
+					cropRight = 0;
+					cropBottom = 0;
+				}
+
 				if (startPage)
 				{
 					insertBookmark(pageAnchor, crtDocHelper);
@@ -1461,10 +1535,10 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 						+ "relativeHeight=\"0\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">\n");
 					crtDocHelper.write("<wp:simplePos x=\"0\" y=\"0\"/>\n");
 					crtDocHelper.write("<wp:positionH relativeFrom=\"column\">\n");
-					crtDocHelper.write("<wp:posOffset>" + LengthUtil.emu(xoffset, reportDpi) + "</wp:posOffset>\n");
+					crtDocHelper.write("<wp:posOffset>" + LengthUtil.emu((float)pictureX, reportDpi) + "</wp:posOffset>\n");
 					crtDocHelper.write("</wp:positionH>\n");
 					crtDocHelper.write("<wp:positionV relativeFrom=\"paragraph\">\n");
-					crtDocHelper.write("<wp:posOffset>" + LengthUtil.emu(yoffset + topPadding - tableHelper.getRowMaxTopPadding(), reportDpi) + "</wp:posOffset>\n");
+					crtDocHelper.write("<wp:posOffset>" + LengthUtil.emu((float)(pictureY + topPadding - tableHelper.getRowMaxTopPadding()), reportDpi) + "</wp:posOffset>\n");
 					crtDocHelper.write("</wp:positionV>\n");
 				}
 				else
@@ -1472,7 +1546,7 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 					// in header writer, images need inline instead of anchor, otherwise they do not show up
 					crtDocHelper.write("<wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">\n");
 				}
-				crtDocHelper.write("<wp:extent cx=\"" + LengthUtil.emu(renderWidth, reportDpi) + "\" cy=\"" + LengthUtil.emu(renderHeight, reportDpi) + "\"/>\n");
+				crtDocHelper.write("<wp:extent cx=\"" + LengthUtil.emu((float)pictureWidth, reportDpi) + "\" cy=\"" + LengthUtil.emu((float)pictureHeight, reportDpi) + "\"/>\n");
 				crtDocHelper.write("<wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/>\n");
 				crtDocHelper.write("<wp:wrapNone/>\n");
 
@@ -1491,7 +1565,12 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 				crtDocHelper.write("<pic:blipFill>\n");
 
 				crtDocHelper.write("<a:blip r:embed=\"" + imageProcessorResult.imagePath + "\"/>");
-				crtDocHelper.write("<a:srcRect/>");
+				crtDocHelper.write("<a:srcRect");
+				crtDocHelper.write(" l=\"" + Math.round(100000 * srcLeft) + "\"");
+				crtDocHelper.write(" t=\"" + Math.round(100000 * srcTop) + "\"");
+				crtDocHelper.write(" r=\"" + Math.round(100000 * srcRight) + "\"");
+				crtDocHelper.write(" b=\"" + Math.round(100000 * srcBottom) + "\"");
+				crtDocHelper.write("/>");
 				crtDocHelper.write("<a:stretch><a:fillRect");
 				crtDocHelper.write(" l=\"" + (int)(100000 * cropLeft) + "\"");
 				crtDocHelper.write(" t=\"" + (int)(100000 * cropTop) + "\"");
@@ -1502,7 +1581,7 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 				crtDocHelper.write("<pic:spPr>\n");
 				crtDocHelper.write("  <a:xfrm rot=\"" + (60000 * angle) + "\">\n");
 				crtDocHelper.write("    <a:off x=\"0\" y=\"0\"/>\n");
-				crtDocHelper.write("    <a:ext cx=\"" + LengthUtil.emu(renderWidth, reportDpi) + "\" cy=\"" + LengthUtil.emu(renderHeight, reportDpi) + "\"/>");
+				crtDocHelper.write("    <a:ext cx=\"" + LengthUtil.emu((float)pictureWidth, reportDpi) + "\" cy=\"" + LengthUtil.emu((float)pictureHeight, reportDpi) + "\"/>");
 				crtDocHelper.write("  </a:xfrm>\n");
 				crtDocHelper.write("  <a:prstGeom prst=\"rect\"></a:prstGeom>\n");
 				crtDocHelper.write("</pic:spPr>\n");
