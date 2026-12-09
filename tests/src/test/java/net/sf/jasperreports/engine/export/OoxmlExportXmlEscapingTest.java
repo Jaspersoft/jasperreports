@@ -209,6 +209,9 @@ public class OoxmlExportXmlEscapingTest
 		Assert.assertTrue(ExcelAbstractExporter.isValidDefinedName("_xlnm.Print_Titles"));
 		Assert.assertTrue(ExcelAbstractExporter.isValidDefinedName("\\Name.1"));
 		Assert.assertTrue(ExcelAbstractExporter.isValidDefinedName("Données_2025"));
+		// Excel accepts the ? character anywhere but in the first position
+		Assert.assertTrue(ExcelAbstractExporter.isValidDefinedName("IsValid?"), "the ? character is allowed after the first position");
+		Assert.assertTrue(ExcelAbstractExporter.isValidDefinedName("Name?x"), "the ? character is allowed after the first position");
 		// non-English names: a Hindi word with a combining vowel sign, an accent written as a separate
 		// combining character, and names in other scripts
 		Assert.assertTrue(ExcelAbstractExporter.isValidDefinedName("\u0928\u093e\u092e"), "Hindi name with a combining vowel sign");
@@ -223,8 +226,7 @@ public class OoxmlExportXmlEscapingTest
 		Assert.assertFalse(ExcelAbstractExporter.isValidDefinedName("my name"));
 		Assert.assertFalse(ExcelAbstractExporter.isValidDefinedName(INVALID_DEFINED_NAME));
 		Assert.assertFalse(ExcelAbstractExporter.isValidDefinedName("a&b"));
-		Assert.assertFalse(ExcelAbstractExporter.isValidDefinedName("IsValid?"), "the ? character is not allowed");
-		Assert.assertFalse(ExcelAbstractExporter.isValidDefinedName("?Name"), "the ? character is not allowed");
+		Assert.assertFalse(ExcelAbstractExporter.isValidDefinedName("?Name"), "the ? character is not allowed first");
 		Assert.assertFalse(ExcelAbstractExporter.isValidDefinedName("\u093eName"), "a name cannot start with a combining mark");
 
 		StringBuilder longName = new StringBuilder("N");

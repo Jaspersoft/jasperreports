@@ -91,12 +91,13 @@ public abstract class ExcelAbstractExporter<RC extends XlsReportConfiguration, C
 	
 	/**
 	 * Characters allowed in an Excel defined name: it starts with a letter, an underscore or a backslash,
-	 * followed by letters, combining marks, digits, underscores, periods or backslashes (for instance <code>_xlnm.Print_Titles</code>).
+	 * followed by letters, combining marks, digits, underscores, periods, backslashes or question marks
+	 * (for instance <code>_xlnm.Print_Titles</code> or <code>IsValid?</code>).
 	 * Letters and digits are not limited to English: combining marks are needed for scripts such as Devanagari
-	 * and for accented letters written as a base letter followed by an accent. Other characters, such as
-	 * spaces or <code>?</code>, are not allowed.
+	 * and for accented letters written as a base letter followed by an accent. Excel accepts <code>?</code>
+	 * anywhere but in the first position. Other characters, such as spaces or <code>&amp;</code>, are not allowed.
 	 */
-	private static final Pattern DEFINED_NAME_PATTERN = Pattern.compile("[\\p{L}_\\\\][\\p{L}\\p{M}\\p{N}_.\\\\]*");
+	private static final Pattern DEFINED_NAME_PATTERN = Pattern.compile("[\\p{L}_\\\\][\\p{L}\\p{M}\\p{N}_.\\\\?]*");
 	private static final int DEFINED_NAME_MAX_LENGTH = 255;
 	
 	protected static final String EXCEPTION_MESSAGE_KEY_CANNOT_ADD_CELL = "export.xls.common.cannot.add.cell";
