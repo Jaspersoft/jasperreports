@@ -3,7 +3,7 @@
  * Copyright (C) 2005 Works, Inc. All rights reserved.
  * http://www.works.com
  * Copyright (C) 2005 - 2026 Actian Corporation, a division of HCL Software. All rights reserved.
- * http://www.jaspersoft.com
+ * https://www.jaspersoft.com
  *
  * Unless you have purchased a commercial license agreement from Actian,
  * the following license terms apply:
@@ -21,7 +21,7 @@
  * GNU Lesser General Public License for more details.
  *
  * You should have received a copy of the GNU Lesser General Public License
- * along with JasperReports. If not, see <http://www.gnu.org/licenses/>.
+ * along with JasperReports. If not, see <https://www.gnu.org/licenses/>.
  */
 
 /*

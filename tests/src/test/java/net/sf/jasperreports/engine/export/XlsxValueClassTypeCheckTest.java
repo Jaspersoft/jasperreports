@@ -1,9 +1,9 @@
 /*
  * JasperReports - Free Java Reporting Library.
- * Copyright (C) 2001 - 2025 Cloud Software Group, Inc. All rights reserved.
- * http://www.jaspersoft.com
+ * Copyright (C) 2001 - 2026 Actian Corporation, a division of HCL Software. All rights reserved.
+ * https://www.jaspersoft.com
  *
- * Unless you have purchased a commercial license agreement from Jaspersoft,
+ * Unless you have purchased a commercial license agreement from Actian,
  * the following license terms apply:
  *
  * This program is part of JasperReports.
@@ -19,7 +19,7 @@
  * GNU Lesser General Public License for more details.
  *
  * You should have received a copy of the GNU Lesser General Public License
- * along with JasperReports. If not, see <http://www.gnu.org/licenses/>.
+ * along with JasperReports. If not, see <https://www.gnu.org/licenses/>.
  */
 package net.sf.jasperreports.engine.export;
 

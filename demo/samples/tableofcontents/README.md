@@ -125,7 +125,7 @@ The `TocPart.jrxml` report is a band-based report that declares 3 specific field
 </jasperReport>
 ```
 
-The second part in the main report is based on TablePart.jasper which can be obtained from the `TablePart.jrxml` file. Here we have a table containing shipping orders from various customers, grouped by contries starting with the same letter. Bookmarks and bookmark levels are important in this report, because the table of content is built based on these bookmarks:
+The second part in the main report is based on TablePart.jasper which can be obtained from the `TablePart.jrxml` file. Here we have a table containing shipping orders from various customers, grouped by countries starting with the same letter. Bookmarks and bookmark levels are important in this report, because the table of content is built based on these bookmarks:
 
 ```
 <jasperReport ...>
