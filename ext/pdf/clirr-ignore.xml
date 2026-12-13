@@ -1,2 +1,11 @@
 <differences>
+	<difference>
+		<className>net/sf/jasperreports/pdf/classic/producer/StandardPdfStructureTreeRoot</className>
+		<differenceType>8001</differenceType>
+	</difference>
+	<difference>
+		<className>net/sf/jasperreports/pdf/classic/producer/StandardPdfUtils</className>
+		<differenceType>7002</differenceType>
+		<method>boolean isCustomStructureTreeRootSupported()</method>
+	</difference>
 </differences>

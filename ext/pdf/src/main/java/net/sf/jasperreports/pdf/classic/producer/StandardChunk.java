@@ -96,13 +96,6 @@ public class StandardChunk implements PdfChunk
 	@Override
 	public void setStyledTextLinkTag(PdfStructureEntry linkTag, String linkContents)
 	{
-		if (!StandardPdfUtils.isCustomStructureTreeRootSupported())
-		{
-			// without the annotation /StructParent support the Link tag would be incomplete
-			// anyway; leave the annotation to be created by the library, untagged
-			return;
-		}
-
 		this.styledTextLinkTag = linkTag;
 		this.linkContents = linkContents;
 	}
@@ -337,11 +330,10 @@ public class StandardChunk implements PdfChunk
 
 		PdfStructureElement element = ((StandardStructureEntry) linkTag).getElement();
 
-		if (StandardPdfUtils.isCustomStructureTreeRootSupported())
-		{
-			StandardPdfStructureTreeRoot treeRoot = (StandardPdfStructureTreeRoot) pdfProducer.getPdfWriter().getStructureTreeRoot();
-			treeRoot.addAnnotationParent(annotation, element.getReference());
-		}
+		// annotations reference their parent StructElem directly via a ParentTree entry,
+		// OpenPDF allocates the key from the same counter as the page /StructParents keys
+		int structParentKey = pdfProducer.getPdfWriter().getStructureTreeRoot().addExistingObject(element.getReference());
+		annotation.put(PdfName.STRUCTPARENT, new PdfNumber(structParentKey));
 
 		if (element.get(PdfName.PG) == null)
 		{
