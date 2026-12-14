@@ -43,7 +43,20 @@ public interface FillPartQueue
 	DelayedPrintPart appendDelayed(FillPart fillPart);
 
 	void fillDelayed(DelayedPrintPart part, EvaluatedPart evaluatedPart, Supplier<PartPrintOutput> localOutputSupplier) throws JRException;
-	
+
+	/**
+	 * Removes a delayed part from the queue without filling it, used when the part
+	 * is not to be printed (e.g. its print when expression evaluated to false).
+	 *
+	 * <p>
+	 * Implementations must make sure that the parts following the removed part
+	 * are still appended to the output.
+	 * </p>
+	 *
+	 * @param part the delayed part, previously returned by {@link #appendDelayed(FillPart)}
+	 */
+	void removeDelayed(DelayedPrintPart part) throws JRException;
+
 	void finishParts() throws JRException;
 
 	void dispose();

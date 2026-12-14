@@ -24,4 +24,9 @@
 		<differenceType>7004</differenceType>
 		<method>void exportProps(net.sf.jasperreports.engine.JRPrintElement, net.sf.jasperreports.engine.export.JRExporterGridCell)</method>
 	</difference>
+	<difference>
+		<className>net/sf/jasperreports/engine/part/FillPartQueue</className>
+		<differenceType>7012</differenceType>
+		<method>void removeDelayed(net.sf.jasperreports.engine.part.DelayedPrintPart)</method>
+	</difference>
 </differences>

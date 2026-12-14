@@ -561,6 +561,11 @@ public class PartReportFiller extends BaseReportFiller
 		{
 			partQueue.fillDelayed(part, evaluatedPart, () -> new FillPartPrintOutput(this));
 		}
+		else
+		{
+			// the delayed part needs to be removed from the queue so that the following parts get output
+			partQueue.removeDelayed(part);
+		}
 	}
 
 	public BookmarkHelper getFirstBookmarkHelper()

@@ -114,7 +114,20 @@ public class FillPrintPartQueue implements FillPartQueue
 			partList.collapse(filledPart);
 		}
 	}
-	
+
+	@Override
+	public void removeDelayed(DelayedPrintPart part)
+	{
+		FillPrintPart previousPart = part.previousPart();
+		partList.remove(part);
+		if (previousPart.getOutput() != null)
+		{
+			// the parts that followed the removed part can now be appended to the previous output
+			partList.collapse(previousPart);
+		}
+		// else the previous part is also delayed, collapsing will happen when it gets filled/removed
+	}
+
 	@Override
 	public void dispose()
 	{
