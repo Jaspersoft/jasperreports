@@ -36,7 +36,7 @@ import net.sf.jasperreports.engine.JRConstants;
  * without the (01) application identifier and the check digit, which is added.
  * <p>
  * Only the {@link DataBarModeEnum#LINEAR linear} mode draws human-readable text; in the other modes the text
- * settings have no effect. With Okapi Barcode 0.5.7, text at the top clips the other modes.
+ * settings have no effect.
  * </p>
  *
  * @author Teodor Danciu (teodord@users.sourceforge.net)

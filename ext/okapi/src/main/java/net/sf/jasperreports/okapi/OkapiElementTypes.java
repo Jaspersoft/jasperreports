@@ -1737,9 +1737,6 @@ final class OkapiElementTypes
 		@Override
 		public void verify(DataMatrixComponent component, JRVerifier verifier)
 		{
-			// Okapi's setter takes any size and its encoder ignores one outside the table
-			OkapiCompiler.verifyRange(verifier, component, DataMatrixComponent.PROPERTY_PREFERRED_SIZE,
-					component.getPreferredSize(), 1, 30);
 			OkapiCompiler.verifyStructuredAppend(verifier, component,
 					DataMatrixComponent.PROPERTY_STRUCTURED_APPEND_POSITION_EXPRESSION, component.getStructuredAppendPositionExpression(),
 					DataMatrixComponent.PROPERTY_STRUCTURED_APPEND_TOTAL_EXPRESSION, component.getStructuredAppendTotalExpression());
@@ -2544,11 +2541,12 @@ final class OkapiElementTypes
 		@Override
 		public int getMinBarHeight(CodablockFComponent component, Symbol bare)
 		{
-			// AIM ISS-X-24 4.6.1: 0.55 (columns + 3) + 3 modules and at least 8, as Okapi computes it
-			// without applying it; Okapi doesn't expose the column count, and draws each row
-			// 11 modules per column plus 57 for the start, indicator, check and stop characters
+			// AIM ISS-X-24 4.6.1: 0.55 columns + 3 modules and at least 8, counting the data columns,
+			// as Okapi and Zint compute it; Okapi doesn't apply it, nor expose the column count it
+			// chose, and draws each row 11 modules per data column plus 57 for the start, subset
+			// selector, row indicator, row check and stop characters
 			int columns = (bare.getWidth() - 57) / 11;
-			return Math.max(8, (int) (0.55 * (columns + 3)) + 3);
+			return Math.max(8, (int) (0.55 * columns) + 3);
 		}
 
 		@Override

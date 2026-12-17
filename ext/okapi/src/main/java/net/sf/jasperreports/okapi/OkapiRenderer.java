@@ -101,7 +101,7 @@ public class OkapiRenderer extends AbstractRenderer implements Graphics2DRendera
 			graphics.translate(rectangle.getX(), rectangle.getY());
 			graphics.scale(rectangle.getWidth() / naturalWidth, rectangle.getHeight() / naturalHeight);
 			graphics.scale(spec.getModulePt() / MAGNIFICATION, spec.getModulePt() / MAGNIFICATION);
-			new Java2DRenderer(graphics, MAGNIFICATION, toOkapi(spec.getPaper()), toOkapi(spec.getInk()))
+			new Java2DRenderer(graphics, MAGNIFICATION, toOkapi(spec.getPaper()), toOkapi(spec.getInk()), 0)
 				.render(okapiSymbol);
 		}
 		finally

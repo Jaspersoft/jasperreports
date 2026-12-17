@@ -202,7 +202,6 @@ public class OkapiTest
 			"Barcode guardPatternExtraHeight must not be negative: -2.0",
 			"Barcode separatorHeight must be positive: 0.0",
 			"Barcode barHeight must be positive: -1.0",
-			"Barcode preferredSize must be from 1 to 30: 31",
 			"Barcode preferredVersion must be from 1 to 13: 14",
 			"Barcode preferredEccLevel must be from 1 to 5: 0",
 			"Barcode preferredSize 5 is not allowed in mode Compact",
@@ -224,8 +223,9 @@ public class OkapiTest
 		}
 		// second moduleWidthRatio faults, of Code 11 and POSTNET, a second structured append fault, of Data Matrix,
 		// and Okapi's own setter checks: the QR version, the ECI mode, the Code 11 check digit count, the Channel
-		// Code channels, the DataBar Expanded columns and the Micro QR version
-		assertEquals(messages.size(), expected.length + 3 + 6, "faults: " + messages);
+		// Code channels, the DataBar Expanded columns, the Data Matrix size and the Micro QR version
+		assertTrue(messages.contains("Invalid Data Matrix size: 31"), "missing Okapi Data Matrix size fault in " + messages);
+		assertEquals(messages.size(), expected.length + 3 + 7, "faults: " + messages);
 	}
 
 	@Test

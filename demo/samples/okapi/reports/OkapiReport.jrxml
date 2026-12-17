@@ -5112,7 +5112,7 @@ vImageAlign="Bottom"]]></text>
 			<text><![CDATA[Okapi Barcode Sample]]></text>
 		</element>
 		<element kind="textField" uuid="bf71a079-0e3e-50f8-b7b2-bac7495ca6f6" x="0" y="50" width="515" height="20" fontSize="12.0" hTextAlign="Center">
-			<expression><![CDATA["This sample uses Okapi Barcode Version 0.5.7"]]></expression>
+			<expression><![CDATA["This sample uses Okapi Barcode Version 0.6.0"]]></expression>
 		</element>
 		<element kind="textField" uuid="132e3190-fa49-578d-874d-d274668c23ac" x="0" y="70" width="515" height="20" fontSize="12.0" linkType="Reference" hTextAlign="Center">
 			<expression><![CDATA["https://github.com/woo-j/OkapiBarcode"]]></expression>
