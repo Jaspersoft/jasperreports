@@ -1,7 +1,7 @@
 /*
  * JasperReports - Free Java Reporting Library.
  * Copyright (C) 2001 - 2026 Actian Corporation, a division of HCL Software. All rights reserved.
- * http://www.jaspersoft.com
+ * https://www.jaspersoft.com
  *
  * Unless you have purchased a commercial license agreement from Actian,
  * the following license terms apply:
