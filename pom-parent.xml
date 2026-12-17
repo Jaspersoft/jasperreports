@@ -421,4 +421,63 @@
 			</plugin>
 		</plugins>
 	</build>
+	<profiles>
+		<!--
+			checks the third-party dependency versions each module resolves against the Jaspersoft reference BOM;
+			the rule and the BOM live in private Jaspersoft repositories, so this profile is only activated by a
+			settings.xml profile with the same id, which also sets reference.bom.repository.url and the plugin
+			repository the rule comes from; public builds never activate it and never resolve either artifact
+		-->
+		<profile>
+			<id>jaspersoft-bom</id>
+			<properties>
+				<jaspersoft-maven-enforcer-rules.version>1.0.0-SNAPSHOT</jaspersoft-maven-enforcer-rules.version>
+				<jaspersoft-third-party-bom.version>develop-SNAPSHOT</jaspersoft-third-party-bom.version>
+			</properties>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-enforcer-plugin</artifactId>
+						<version>${maven-enforcer-plugin.version}</version>
+						<dependencies>
+							<dependency>
+								<groupId>com.jaspersoft.maven</groupId>
+								<artifactId>jaspersoft-maven-enforcer-rules</artifactId>
+								<version>${jaspersoft-maven-enforcer-rules.version}</version>
+							</dependency>
+						</dependencies>
+						<executions>
+							<execution>
+								<id>align-with-reference-bom</id>
+								<phase>validate</phase>
+								<goals>
+									<goal>enforce</goal>
+								</goals>
+								<configuration>
+									<!--
+										override, so that this execution does not also run the plugin-level rules,
+										which are deploy checks and stay in check-before-deploy
+									-->
+									<rules combine.self="override">
+										<alignWithReferenceBom>
+											<bom>com.jaspersoft.maven:jaspersoft-third-party-bom:${jaspersoft-third-party-bom.version}</bom>
+											<bomRepositoryUrl>${reference.bom.repository.url}</bomRepositoryUrl>
+											<excludes>
+												<!--
+													our own artifacts are skipped as reactor projects in a full build,
+													but not when a module is built on its own
+												-->
+												<exclude>net.sf.jasperreports:*</exclude>
+											</excludes>
+										</alignWithReferenceBom>
+									</rules>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 </project>
