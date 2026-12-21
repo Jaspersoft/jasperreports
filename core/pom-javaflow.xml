@@ -21,7 +21,7 @@
 		<dependency>
 			<groupId>net.tascalate.javaflow</groupId>
 			<artifactId>net.tascalate.javaflow.api</artifactId>
-			<version>2.7.5</version>
+			<version>${javaflow.version}</version>
 			<scope>compile</scope>
 			<optional>false</optional>
 		</dependency>

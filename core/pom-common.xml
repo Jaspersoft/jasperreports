@@ -73,7 +73,7 @@
 		<dependency>
 			<groupId>net.tascalate.javaflow</groupId>
 			<artifactId>net.tascalate.javaflow.api</artifactId>
-			<version>2.7.5</version>
+			<version>${javaflow.version}</version>
 			<scope>compile</scope>
 			<optional>true</optional>
 		</dependency>
@@ -193,18 +193,20 @@
 			dependencies here are for controlling their versions and avoid CVEs;
 			each of them is also mentioned in the maven-dependency-plugin below
 		-->
-		<!--
-			CVE-2025-48924
-			\- org.apache.commons:commons-beanutils2:jar:2.0.0-M2:compile
-			   \- org.apache.commons:commons-lang3:jar:3.17.0:compile
-		-->
 		<dependency>
 			<groupId>org.apache.commons</groupId>
 			<artifactId>commons-lang3</artifactId>
 			<version>${commons-lang3.version}</version>
- 			<scope>runtime</scope>
+			<scope>runtime</scope>
 			<optional>false</optional>
 		</dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>${slf4j.version}</version>
+			<scope>runtime</scope>
+			<optional>false</optional>
+        </dependency>
 	</dependencies>
 	<build>
 		<resources>
@@ -294,6 +296,7 @@
 				<configuration>
 					<ignoredUnusedDeclaredDependencies>
 						<dependency>org.apache.commons:commons-lang3</dependency>
+						<dependency>org.slf4j:slf4j-api</dependency>
 						<!-- only needed by javac to resolve supertypes of org.w3c.dom.svg interfaces -->
 						<dependency>xml-apis:xml-apis</dependency>
 					</ignoredUnusedDeclaredDependencies>

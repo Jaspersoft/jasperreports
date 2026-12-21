@@ -12,7 +12,7 @@
 	<properties>
 		<sample.base.name>SpringBoot</sample.base.name>
 		<sample.app.name>net.sf.jasperreports.samples.springboot.SpringBootApp</sample.app.name>
-		<spring-boot.version>4.1.1</spring-boot.version>
+		<spring-boot.version>4.2.1</spring-boot.version>
 		<exec.skip>true</exec.skip>
 	</properties>
 	<dependencyManagement>
@@ -69,4 +69,30 @@
 			</plugin>
 		</plugins>
 	</build>
+	<profiles>
+		<profile>
+			<id>jaspersoft-bom</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-enforcer-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>align-with-reference-bom</id>
+								<configuration>
+									<!--
+										this sample imports spring-boot-dependencies, which deliberately manages the
+										versions of its third-party dependencies, including those reaching it through
+										JasperReports artifacts, so they are not aligned with the reference BOM
+									-->
+									<skip>true</skip>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 </project>

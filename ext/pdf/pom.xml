@@ -36,7 +36,7 @@
 			<groupId>com.github.librepdf</groupId>
 			<artifactId>openpdf</artifactId>
 			<version>${openpdf.classic.version}</version>
- 			<scope>compile</scope>
+			<scope>compile</scope>
 			<optional>false</optional>
 		</dependency>
 		<dependency>

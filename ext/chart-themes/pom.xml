@@ -22,6 +22,20 @@
 	</properties>
 	<dependencies>
 		<dependency>
+			<groupId>net.sf.jasperreports</groupId>
+			<artifactId>jasperreports-charts</artifactId>
+			<version>${revision}</version>
+			<scope>compile</scope>
+			<optional>false</optional>
+		</dependency>
+		<dependency>
+			<groupId>net.sf.jasperreports</groupId>
+			<artifactId>jasperreports-spring</artifactId>
+			<version>${revision}</version>
+			<scope>runtime</scope>
+			<optional>false</optional>
+		</dependency>
+		<dependency>
 			<groupId>org.jfree</groupId>
 			<artifactId>jfreechart</artifactId>
 			<version>${jfreechart.version}</version>
@@ -69,34 +83,15 @@
 				</exclusion>
 			</exclusions>
 		</dependency>
-		<dependency>
-			<groupId>net.sf.jasperreports</groupId>
-			<artifactId>jasperreports-charts</artifactId>
-			<version>${revision}</version>
-			<scope>compile</scope>
-			<optional>false</optional>
-		</dependency>
-		<dependency>
-			<groupId>net.sf.jasperreports</groupId>
-			<artifactId>jasperreports-spring</artifactId>
-			<version>${revision}</version>
-			<scope>runtime</scope>
-			<optional>false</optional>
-		</dependency>
 		<!--
 			dependencies here are for controlling their versions and avoid CVEs;
 			each of them is also mentioned in the maven-dependency-plugin below
-		-->
-		<!--
-			CVE-2025-48924
-			+- org.codehaus.castor:castor-core:jar:1.4.1:compile (optional)
-			   +- org.apache.commons:commons-lang3:jar:3.4:compile
 		-->
 		<dependency>
 			<groupId>org.apache.commons</groupId>
 			<artifactId>commons-lang3</artifactId>
 			<version>${commons-lang3.version}</version>
- 			<scope>runtime</scope>
+			<scope>runtime</scope>
 			<optional>false</optional>
 		</dependency>
 	</dependencies>

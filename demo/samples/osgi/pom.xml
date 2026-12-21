@@ -112,4 +112,33 @@
 			</plugin>
 		</plugins>
 	</build>
+	<profiles>
+		<profile>
+			<id>jaspersoft-bom</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-enforcer-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>align-with-reference-bom</id>
+								<configuration>
+									<rules>
+										<alignWithReferenceBom>
+											<excludes combine.children="append">
+												<exclude>org.apache.felix:org.apache.felix.framework</exclude>
+												<exclude>org.codehaus.mojo:animal-sniffer-annotations</exclude>
+												<exclude>org.osgi:osgi.core</exclude>
+											</excludes>
+										</alignWithReferenceBom>
+									</rules>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 </project>

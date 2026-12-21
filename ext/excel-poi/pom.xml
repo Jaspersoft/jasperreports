@@ -57,16 +57,18 @@
 			dependencies here are for controlling their versions and avoid CVEs;
 			each of them is also mentioned in the maven-dependency-plugin below
 		-->
-		<!--
-			CVE-2025-68161
-			+- org.apache.poi:poi:jar:5.4.1:compile
-			|  \- org.apache.logging.log4j:log4j-api:jar:2.24.3:compile
-		-->
 		<dependency>
 			<groupId>org.apache.logging.log4j</groupId>
 			<artifactId>log4j-api</artifactId>
 			<version>${log4j.version}</version>
- 			<scope>runtime</scope>
+			<scope>runtime</scope>
+			<optional>false</optional>
+		</dependency>
+		<dependency>
+			<groupId>commons-codec</groupId>
+			<artifactId>commons-codec</artifactId>
+			<version>${commons-codec.version}</version>
+			<scope>runtime</scope>
 			<optional>false</optional>
 		</dependency>
 	</dependencies>
@@ -79,6 +81,7 @@
 				<configuration>
 					<ignoredUnusedDeclaredDependencies combine.children="append">
 						<dependency>org.apache.logging.log4j:log4j-api</dependency>
+						<dependency>commons-codec:commons-codec</dependency>
 					</ignoredUnusedDeclaredDependencies>
 				</configuration>
 			</plugin>

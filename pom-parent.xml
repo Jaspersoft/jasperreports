@@ -122,21 +122,23 @@
 		-->
 		<ant.version>1.10.18</ant.version>
 		<antlr.version>2.7.7</antlr.version>
-		<batik.version>1.19</batik.version>
+		<batik.version>1.20</batik.version>
 		<castor.version>1.4.1</castor.version>
 		<commons-beanutils2.version>2.0.0-M2</commons-beanutils2.version>
+		<commons-codec.version>1.23.0</commons-codec.version>
 		<commons-collections4.version>4.5.0</commons-collections4.version>
 		<commons-lang3.version>3.20.0</commons-lang3.version>
 		<commons-logging.version>1.3.5</commons-logging.version>
-		<hibernate.version>7.4.15.Final</hibernate.version>
+		<hibernate.version>7.4.18.Final</hibernate.version>
 		<hibernate.jakarta.persistence-api.version>3.2.0</hibernate.jakarta.persistence-api.version>
 		<hibernate.j2ee.version>5.6.15.Final</hibernate.j2ee.version>
-		<hsqldb.version>2.7.2</hsqldb.version>
+		<hsqldb.version>2.7.4</hsqldb.version>
 		<imageio-webp.version>3.9.4</imageio-webp.version>
-		<jackson.version>2.22.4</jackson.version>
-		<jackson-annotations.version>2.22</jackson-annotations.version>
-		<jakarta.persistence-api.version>3.1.0</jakarta.persistence-api.version>
+		<jackson.version>2.23.1</jackson.version>
+		<jackson-annotations.version>2.23</jackson-annotations.version>
+		<jakarta.persistence-api.version>3.2.0</jakarta.persistence-api.version>
 		<jakarta.servlet-api.version>6.0.0</jakarta.servlet-api.version>
+		<javaflow.version>2.9.5</javaflow.version>
 		<javax.persistence-api.version>2.2</javax.persistence-api.version>
 		<jaxen.version>2.0.0</jaxen.version>
 		<log4j.version>2.26.1</log4j.version>
@@ -144,9 +146,11 @@
 		<metadata-extractor.version>2.19.0</metadata-extractor.version>
 		<openpdf.classic.version>1.3.45</openpdf.classic.version>
 		<openpdf.version>3.0.5.jaspersoft.1</openpdf.version>
-		<poi.version>5.4.1</poi.version>
+		<poi.version>5.5.1</poi.version>
 		<rhino.version>1.8.1</rhino.version>
-		<spring.version>7.0.10</spring.version>
+		<slf4j.version>2.0.19</slf4j.version>
+		<spring.version>7.1.1</spring.version>
+		<testng.version>7.12.0</testng.version>
 		<xchart.version>3.2.2</xchart.version>
 		<xml-apis.version>1.4.01</xml-apis.version>
 		<xml-apis-ext.version>1.3.04</xml-apis-ext.version>
@@ -415,7 +419,8 @@
 				<version>${dependency-check-maven.version}</version>
 				<configuration>
 					<suppressionFile>${jasperreports.root.dir}/owasp-suppressions.xml</suppressionFile>
-					<ossindexAnalyzerEnabled>${owasp.ossindex.enabled}</ossindexAnalyzerEnabled>
+					<skipProvidedScope>true</skipProvidedScope>
+					<ossIndexAnalyzerEnabled>${owasp.ossindex.enabled}</ossIndexAnalyzerEnabled>
 					<ossIndexServerId>ossindex</ossIndexServerId>
 				</configuration>
 			</plugin>

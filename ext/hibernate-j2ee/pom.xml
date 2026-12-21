@@ -40,4 +40,37 @@
 			<optional>false</optional>
 		</dependency>
 	</dependencies>
+	<profiles>
+		<profile>
+			<id>jaspersoft-bom</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-enforcer-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>align-with-reference-bom</id>
+								<configuration>
+									<rules>
+										<alignWithReferenceBom>
+											<!-- append, otherwise Maven merges by position and replaces net.sf.jasperreports:* -->
+											<excludes combine.children="append">
+												<exclude>com.sun.istack:istack-commons-runtime</exclude>
+												<exclude>com.sun.xml.fastinfoset:FastInfoset</exclude>
+												<exclude>net.bytebuddy:byte-buddy</exclude>
+												<exclude>org.glassfish.jaxb:jaxb-runtime</exclude>
+												<exclude>org.glassfish.jaxb:txw2</exclude>
+												<exclude>org.jboss.logging:jboss-logging</exclude>
+											</excludes>
+										</alignWithReferenceBom>
+									</rules>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 </project>

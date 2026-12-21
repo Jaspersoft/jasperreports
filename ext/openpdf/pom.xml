@@ -39,7 +39,7 @@
 			<groupId>com.github.librepdf</groupId>
 			<artifactId>openpdf</artifactId>
 			<version>${openpdf.version}</version>
- 			<scope>compile</scope>
+			<scope>compile</scope>
 			<optional>false</optional>
 		</dependency>
 		<dependency>
@@ -49,5 +49,58 @@
 			<scope>compile</scope>
 			<optional>false</optional>
 		</dependency>
+		<!--
+			dependencies here are for controlling their versions and avoid CVEs;
+			each of them is also mentioned in the maven-dependency-plugin below
+		-->
+		<dependency>
+			<groupId>com.aayushatharva.brotli4j</groupId>
+			<artifactId>brotli4j</artifactId>
+			<version>1.24.0</version>
+			<scope>runtime</scope>
+			<optional>false</optional>
+		</dependency>
 	</dependencies>
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-dependency-plugin</artifactId>
+				<version>${maven-dependency-plugin.version}</version>
+				<configuration>
+					<ignoredUnusedDeclaredDependencies combine.children="append">
+						<dependency>com.aayushatharva.brotli4j:brotli4j</dependency>
+					</ignoredUnusedDeclaredDependencies>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
+	<profiles>
+		<profile>
+			<id>jaspersoft-bom</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-enforcer-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>align-with-reference-bom</id>
+								<configuration>
+									<rules>
+										<alignWithReferenceBom>
+											<!-- append, otherwise Maven merges by position and replaces net.sf.jasperreports:* -->
+											<excludes combine.children="append">
+												<exclude>com.github.librepdf:openpdf</exclude>
+											</excludes>
+										</alignWithReferenceBom>
+									</rules>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 </project>

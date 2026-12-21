@@ -35,4 +35,31 @@
 			<optional>false</optional>
 		</dependency>
 	</dependencies>
+	<profiles>
+		<profile>
+			<id>jaspersoft-bom</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-enforcer-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>align-with-reference-bom</id>
+								<configuration>
+									<rules>
+										<alignWithReferenceBom>
+											<excludes combine.children="append">
+												<exclude>org.knowm.xchart:xchart</exclude>
+											</excludes>
+										</alignWithReferenceBom>
+									</rules>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 </project>
