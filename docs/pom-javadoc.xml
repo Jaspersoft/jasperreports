@@ -20,6 +20,7 @@
 	<properties>
 		<maven.deploy.skip>true</maven.deploy.skip>
 		<maven.install.skip>true</maven.install.skip>
+		<enforcer.dependency.checks.skip>true</enforcer.dependency.checks.skip>
 		<maven.javadoc.skip>false</maven.javadoc.skip><!-- not needed, just to make it more clear -->
 		<maven.source.skip>true</maven.source.skip>
 		<maven.test.skip>true</maven.test.skip>

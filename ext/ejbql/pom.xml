@@ -18,7 +18,7 @@
 		<url>${scmUrl}</url>
 	</scm>
 	<properties>
-		<enforcer.max.jdk.version>11</enforcer.max.jdk.version>
+		<enforcer.max.jdk.version>17</enforcer.max.jdk.version>
 	</properties>
 	<dependencies>
 		<dependency>

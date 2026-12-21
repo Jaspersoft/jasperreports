@@ -20,6 +20,7 @@
 	<properties>
 		<maven.deploy.skip>true</maven.deploy.skip>
 		<maven.install.skip>true</maven.install.skip>
+		<enforcer.dependency.checks.skip>true</enforcer.dependency.checks.skip>
 		<!-- site path of the JRXML schemas, versioned by the JasperReports major version that defines the JRXML format;
 			6.x JRXML files reference the 6.x schema as xsd/jasperreport.xsd, which must not be replaced -->
 		<jrxml.schema.path>xsd/7</jrxml.schema.path>

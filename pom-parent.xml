@@ -84,7 +84,14 @@
 		<!--
 			config properties
 		-->
+		<!--
+			skips the dependency checks of the check-on-verify enforcer execution only, unlike enforcer.skip,
+			which skips every enforcer execution; it follows enforcer.skip unless set,
+			so -Denforcer.skip=true on the command line still skips it
+		-->
+		<enforcer.dependency.checks.skip>${enforcer.skip}</enforcer.dependency.checks.skip>
 		<enforcer.max.jdk.version>1.8</enforcer.max.jdk.version>
+		<enforcer.skip>false</enforcer.skip>
 		<gpg.skip>true</gpg.skip>
 		<jasperreports.root.dir>${basedir}</jasperreports.root.dir>
 		<maven.compiler.release>8</maven.compiler.release>
@@ -289,11 +296,14 @@
 				</configuration>
 				<executions>
 					<execution>
-						<id>check-before-deploy</id>
-						<phase>deploy</phase>
+						<id>check-on-verify</id>
+						<phase>verify</phase>
 						<goals>
 							<goal>enforce</goal>
 						</goals>
+						<configuration>
+							<skip>${enforcer.dependency.checks.skip}</skip>
+						</configuration>
 					</execution>
 				</executions>
 			</plugin>
@@ -461,7 +471,7 @@
 								<configuration>
 									<!--
 										override, so that this execution does not also run the plugin-level rules,
-										which are deploy checks and stay in check-before-deploy
+										which stay in check-on-verify
 									-->
 									<rules combine.self="override">
 										<alignWithReferenceBom>

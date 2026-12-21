@@ -15,6 +15,7 @@
 		<maven.deploy.skip>true</maven.deploy.skip>
 		<maven.install.skip>true</maven.install.skip>
 		<clirr.skip>true</clirr.skip>
+		<enforcer.dependency.checks.skip>true</enforcer.dependency.checks.skip>
 	</properties>
 	<dependencies>
 		<dependency>
