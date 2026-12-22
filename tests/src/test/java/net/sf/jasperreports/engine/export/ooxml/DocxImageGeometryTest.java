@@ -78,6 +78,12 @@ import net.sf.jasperreports.renderers.Graphics2DRenderable;
  * Every image is 120 x 80 with 4 padding, so 112 x 72 is available to it. The natural size is the fractional
  * 50.6 x 30.3, so that rounding shows, or 150.6 x 90.3 for a CLIP image larger than its box, which is cropped:
  * in both directions unrotated, and only across its width when turned 90 degrees, its height fitting in 112.
+ * <p>
+ * The vertical offset is relative to the paragraph in the cell. Word and LibreOffice start the paragraphs of
+ * a table row the largest top padding plus top border width in the row below the top of the row, and draw the
+ * top of the row half the cell's own top border above the cell's edge, so the paragraph starts that maximum
+ * less half the cell's own top border below the image's top edge. A top border doesn't take space from the
+ * picture, which is placed in the padded area as in the other exporters.
  */
 public class DocxImageGeometryTest
 {
@@ -162,7 +168,16 @@ public class DocxImageGeometryTest
 	@Test
 	public void clip() throws JRException, IOException
 	{
-		checkPictures(ScaleImageEnum.CLIP, NATURAL_WIDTH, NATURAL_HEIGHT);
+		checkPictures(ScaleImageEnum.CLIP, NATURAL_WIDTH, NATURAL_HEIGHT, 0);
+	}
+
+	/**
+	 * Same as {@link #clip()}, with a 4 point border: the picture stays in the padded area.
+	 */
+	@Test
+	public void clipBorder() throws JRException, IOException
+	{
+		checkPictures(ScaleImageEnum.CLIP, NATURAL_WIDTH, NATURAL_HEIGHT, 4f);
 	}
 
 	/**
@@ -172,7 +187,7 @@ public class DocxImageGeometryTest
 	@Test
 	public void clipLarge() throws JRException, IOException
 	{
-		checkPictures(ScaleImageEnum.CLIP, LARGE_NATURAL_WIDTH, LARGE_NATURAL_HEIGHT);
+		checkPictures(ScaleImageEnum.CLIP, LARGE_NATURAL_WIDTH, LARGE_NATURAL_HEIGHT, 0);
 	}
 
 	/**
@@ -182,12 +197,73 @@ public class DocxImageGeometryTest
 	@Test
 	public void retainShape() throws JRException, IOException
 	{
-		checkPictures(ScaleImageEnum.RETAIN_SHAPE, NATURAL_WIDTH, NATURAL_HEIGHT);
+		checkPictures(ScaleImageEnum.RETAIN_SHAPE, NATURAL_WIDTH, NATURAL_HEIGHT, 0);
 	}
 
-	private void checkPictures(ScaleImageEnum scaleImage, double naturalWidth, double naturalHeight) throws JRException, IOException
+	/**
+	 * Same as {@link #retainShape()}, with a 0.5 point border, which used to be rounded to 1 point.
+	 */
+	@Test
+	public void retainShapeBorder() throws JRException, IOException
 	{
-		List<Picture> pictures = export(scaleImage, naturalWidth, naturalHeight);
+		checkPictures(ScaleImageEnum.RETAIN_SHAPE, NATURAL_WIDTH, NATURAL_HEIGHT, 0.5f);
+	}
+
+	/**
+	 * Top aligned CLIP pictures in one table row whose cells have different top paddings and borders:
+	 * each picture's top is its own top padding below its image's top edge.
+	 */
+	@Test
+	public void mixedBordersInRow() throws JRException, IOException
+	{
+		int[] paddings = {4, 4, 10, 0, 2, 12};
+		float[] borders = {0.5f, 4f, 0.5f, 2f, 6f, 8f};
+
+		JasperPrint print = new JasperPrint();
+		print.setName("DocxImageGeometry");
+		print.setPageWidth(paddings.length * (BOX_WIDTH + GAP));
+		print.setPageHeight(BOX_HEIGHT + GAP);
+
+		JRBasePrintPage page = new JRBasePrintPage();
+		FractionalSizeRenderer renderer = new FractionalSizeRenderer(NATURAL_WIDTH, NATURAL_HEIGHT);
+		float rowMaxTopPadding = 0;
+		for (int c = 0; c < paddings.length; c++)
+		{
+			JRBasePrintImage image = new JRBasePrintImage(print.getDefaultStyleProvider());
+			image.setX(c * (BOX_WIDTH + GAP));
+			image.setY(0);
+			image.setWidth(BOX_WIDTH);
+			image.setHeight(BOX_HEIGHT);
+			image.getLineBox().setPadding(paddings[c]);
+			image.getLineBox().getPen().setLineWidth(borders[c]);
+			image.setScaleImage(ScaleImageEnum.CLIP);
+			image.setHorizontalImageAlign(HorizontalImageAlignEnum.LEFT);
+			image.setVerticalImageAlign(VerticalImageAlignEnum.TOP);
+			image.setRenderer(renderer);
+			page.addElement(image);
+			rowMaxTopPadding = Math.max(rowMaxTopPadding, paddings[c] + borders[c]);
+		}
+		print.addPage(page);
+
+		List<Picture> pictures = readPictures(print);
+		Assert.assertEquals(pictures.size(), paddings.length, "pictures, one per image");
+		List<String> errors = new ArrayList<>();
+		for (int c = 0; c < paddings.length; c++)
+		{
+			Picture picture = pictures.get(c);
+			String label = "padding " + paddings[c] + ", border " + borders[c];
+			check(errors, label + " top", picture.y + rowMaxTopPadding - borders[c] / 2, paddings[c], TOLERANCE);
+			check(errors, label + " height", picture.height, NATURAL_HEIGHT, TOLERANCE);
+		}
+		Assert.assertTrue(errors.isEmpty(), errors.size() + " wrong values:\n" + String.join("\n", errors));
+	}
+
+	private void checkPictures(ScaleImageEnum scaleImage, double naturalWidth, double naturalHeight, float border) throws JRException, IOException
+	{
+		List<Picture> pictures = export(scaleImage, naturalWidth, naturalHeight, border);
+		// the paragraph starts the padding and half the border below the image's top edge (all cells alike),
+		// so this is where the padded area starts, relative to the paragraph
+		double paddedAreaY = -border / 2d;
 		List<String> errors = new ArrayList<>();
 		for (int i = 0; i < pictures.size(); i++)
 		{
@@ -238,7 +314,7 @@ public class DocxImageGeometryTest
 
 			// the area the frame covers on the page, turned about its centre
 			double centerX = picture.x + picture.width / 2;
-			double centerY = picture.y + picture.height / 2;
+			double centerY = picture.y - paddedAreaY + picture.height / 2;
 			double coveredWidth = swapped ? picture.height : picture.width;
 			double coveredHeight = swapped ? picture.width : picture.height;
 			check(errors, label + " left", centerX - coveredWidth / 2, expectedLeft, TOLERANCE);
@@ -287,7 +363,7 @@ public class DocxImageGeometryTest
 		}
 	}
 
-	private List<Picture> export(ScaleImageEnum scaleImage, double naturalWidth, double naturalHeight) throws JRException, IOException
+	private List<Picture> export(ScaleImageEnum scaleImage, double naturalWidth, double naturalHeight, float border) throws JRException, IOException
 	{
 		int columns = H_ALIGNS.length * V_ALIGNS.length;
 
@@ -308,6 +384,7 @@ public class DocxImageGeometryTest
 				image.setWidth(BOX_WIDTH);
 				image.setHeight(BOX_HEIGHT);
 				image.getLineBox().setPadding(PADDING);
+				image.getLineBox().getPen().setLineWidth(border);
 				image.setScaleImage(scaleImage);
 				image.setRotation(ROTATIONS[r]);
 				image.setHorizontalImageAlign(H_ALIGNS[c / V_ALIGNS.length]);
@@ -318,6 +395,13 @@ public class DocxImageGeometryTest
 		}
 		print.addPage(page);
 
+		List<Picture> pictures = readPictures(print);
+		Assert.assertEquals(pictures.size(), ROTATIONS.length * columns, "pictures, one per image");
+		return pictures;
+	}
+
+	private static List<Picture> readPictures(JasperPrint print) throws JRException, IOException
+	{
 		// pictures come in document order, which is the order the images were added in
 		List<Picture> pictures = new ArrayList<>();
 		Matcher matcher = PICTURE.matcher(exportDocument(print));
@@ -339,7 +423,6 @@ public class DocxImageGeometryTest
 			picture.angle = Integer.parseInt(matcher.group(13)) / 60000d;
 			pictures.add(picture);
 		}
-		Assert.assertEquals(pictures.size(), ROTATIONS.length * columns, "pictures, one per image");
 		return pictures;
 	}
 

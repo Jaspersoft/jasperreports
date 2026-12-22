@@ -755,7 +755,9 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 			//int emptyCellWidth = 0;
 
 			boolean allowRowResize = false;
-			int maxTopPadding = 0; //for some strange reason, the top margin applies to all cells in the row
+			// Word and LibreOffice start the paragraphs of all cells in the row at the same height, the largest
+			// top padding plus top border width in the row below the top of the row
+			float maxTopPadding = 0;
 			int maxBottomPadding = 0; //for some strange reason, the bottom margin affects the row height; subtracting it here
 			GridRow gridRow = grid.getRow(row);
 			int rowSize = gridRow.size();
@@ -765,11 +767,8 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 				JRLineBox box = gridCell.getBox();
 				if (box != null)
 				{
-					Integer topPadding = box.getTopPadding() + (box.getTopPen().getLineWidth() == null ? 0 : Math.round(box.getTopPen().getLineWidth()));
-					if (
-						topPadding != null 
-						&& maxTopPadding < topPadding
-						)
+					float topPadding = box.getTopPadding() + (box.getTopPen().getLineWidth() == null ? 0 : box.getTopPen().getLineWidth());
+					if (maxTopPadding < topPadding)
 					{
 						maxTopPadding = topPadding;
 					}
@@ -1161,18 +1160,22 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 	 */
 	public void exportImage(DocxTableHelper tableHelper, JRPrintImage image, JRExporterGridCell gridCell) throws JRException
 	{
+		boolean anchoredImage = crtDocHelper == docHelper; // images are anchored in document.xml and inline in header.xml, see below
+
 		int leftPadding = image.getLineBox().getLeftPadding();
-		int topPadding = image.getLineBox().getTopPadding() + (image.getLineBox().getTopPen().getLineWidth() == null ? 0 : Math.round(image.getLineBox().getTopPen().getLineWidth())); // top border eats into cell space
+		int topPadding = image.getLineBox().getTopPadding();
+		float topBorder = image.getLineBox().getTopPen().getLineWidth() == null ? 0 : image.getLineBox().getTopPen().getLineWidth();
 		int rightPadding = image.getLineBox().getRightPadding();
 		int bottomPadding = image.getLineBox().getBottomPadding();
 
 		int availableImageWidth = image.getWidth() - leftPadding - rightPadding;
 		availableImageWidth = availableImageWidth < 0 ? 0 : availableImageWidth;
 
-		int availableImageHeight = image.getHeight() - topPadding - bottomPadding;
+		// an anchored picture is placed in the padded box, as in the other exporters, wherever the paragraph starts;
+		// an inline picture starts at the paragraph, below the top border, so the border is taken off its height
+		int availableImageHeight = image.getHeight() - topPadding - bottomPadding - (anchoredImage ? 0 : Math.round(topBorder));
 		availableImageHeight = availableImageHeight < 0 ? 0 : availableImageHeight;
 
-		boolean anchoredImage = crtDocHelper == docHelper; // images are anchored in document.xml and inline in header.xml, see below
 		tableHelper.getCellHelper().exportHeader(image, gridCell, anchoredImage);
 
 		crtDocHelper.write("<w:p>\n");//FIXMEDOCX why is this here and not further down?
@@ -1538,7 +1541,9 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 					crtDocHelper.write("<wp:posOffset>" + LengthUtil.emu((float)pictureX, reportDpi) + "</wp:posOffset>\n");
 					crtDocHelper.write("</wp:positionH>\n");
 					crtDocHelper.write("<wp:positionV relativeFrom=\"paragraph\">\n");
-					crtDocHelper.write("<wp:posOffset>" + LengthUtil.emu((float)(pictureY + topPadding - tableHelper.getRowMaxTopPadding()), reportDpi) + "</wp:posOffset>\n");
+					// the paragraph starts the row's largest top padding plus border below the top of the row,
+					// and Word and LibreOffice draw the top of the row half this cell's top border above the cell edge
+					crtDocHelper.write("<wp:posOffset>" + LengthUtil.emu((float)(pictureY + topPadding + topBorder / 2 - tableHelper.getRowMaxTopPadding()), reportDpi) + "</wp:posOffset>\n");
 					crtDocHelper.write("</wp:positionV>\n");
 				}
 				else

@@ -25,6 +25,18 @@
 		<method>void exportProps(net.sf.jasperreports.engine.JRPrintElement, net.sf.jasperreports.engine.export.JRExporterGridCell)</method>
 	</difference>
 	<difference>
+		<className>net/sf/jasperreports/engine/export/ooxml/DocxTableHelper</className>
+		<differenceType>7006</differenceType>
+		<method>int getRowMaxTopPadding()</method>
+		<to>float</to>
+	</difference>
+	<difference>
+		<className>net/sf/jasperreports/engine/export/ooxml/DocxTableHelper</className>
+		<differenceType>7005</differenceType>
+		<method>void setRowMaxTopPadding(int)</method>
+		<to>void setRowMaxTopPadding(float)</to>
+	</difference>
+	<difference>
 		<className>net/sf/jasperreports/engine/part/FillPartQueue</className>
 		<differenceType>7012</differenceType>
 		<method>void removeDelayed(net.sf.jasperreports.engine.part.DelayedPrintPart)</method>

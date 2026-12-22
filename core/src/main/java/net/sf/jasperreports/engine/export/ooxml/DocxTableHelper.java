@@ -46,7 +46,7 @@ public class DocxTableHelper extends BaseHelper
 	private DocxParagraphHelper paragraphHelper;
 	private PrintPageFormat pageFormat;
 	private JRPrintElementIndex frameIndex;
-	private int rowMaxTopPadding;
+	private float rowMaxTopPadding;
 	private int dpi;
 
 	/**
@@ -187,12 +187,12 @@ public class DocxTableHelper extends BaseHelper
 		cellHelper.exportFooter();
 	}
 	
-	public int getRowMaxTopPadding()
+	public float getRowMaxTopPadding()
 	{
 		return rowMaxTopPadding;
 	}
 	
-	public void setRowMaxTopPadding(int rowMaxTopPadding)
+	public void setRowMaxTopPadding(float rowMaxTopPadding)
 	{
 		this.rowMaxTopPadding = rowMaxTopPadding;
 	}
