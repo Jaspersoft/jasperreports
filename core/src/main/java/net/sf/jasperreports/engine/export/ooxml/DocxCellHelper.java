@@ -25,8 +25,6 @@ package net.sf.jasperreports.engine.export.ooxml;
 
 import java.awt.Color;
 import java.io.Writer;
-import java.util.Collections;
-import java.util.List;
 
 import net.sf.jasperreports.engine.JRBoxContainer;
 import net.sf.jasperreports.engine.JRImageAlignment;
@@ -61,8 +59,6 @@ public class DocxCellHelper extends BaseHelper
 	 */
 	private DocxBorderHelper borderHelper;
 	private int dpi;
-	private int rowMaxBottomPadding;
-	private List<JRExporterGridCell> rowMaxBottomPaddingCells = Collections.emptyList();
 	
 	/**
 	 *
@@ -127,10 +123,7 @@ public class DocxCellHelper extends BaseHelper
 		borderHelper.exportBorder(gridCell.getBox());
 		if (element instanceof JRBoxContainer)
 		{
-			borderHelper.exportPadding(
-				((JRBoxContainer)element).getLineBox(),
-				rowMaxBottomPaddingCells.contains(gridCell) ? rowMaxBottomPadding : null
-				);
+			borderHelper.exportPadding(((JRBoxContainer)element).getLineBox());
 		}
 
 //		if (element instanceof JRCommonGraphicElement)
@@ -163,16 +156,6 @@ public class DocxCellHelper extends BaseHelper
 				exportAlignmentAndRotation(verticalAlignment, null);
 			}
 		}
-	}
-
-
-	/**
-	 * Sets the bottom padding to write, for the row being exported, on the given cells instead of their own.
-	 */
-	public void setRowMaxBottomPadding(int rowMaxBottomPadding, List<JRExporterGridCell> rowMaxBottomPaddingCells)
-	{
-		this.rowMaxBottomPadding = rowMaxBottomPadding;
-		this.rowMaxBottomPaddingCells = rowMaxBottomPaddingCells;
 	}
 
 

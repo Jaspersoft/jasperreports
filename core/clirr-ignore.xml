@@ -25,11 +25,6 @@
 		<method>void exportProps(net.sf.jasperreports.engine.JRPrintElement, net.sf.jasperreports.engine.export.JRExporterGridCell)</method>
 	</difference>
 	<difference>
-		<className>net/sf/jasperreports/engine/export/ooxml/DocxBorderHelper</className>
-		<differenceType>7004</differenceType>
-		<method>void exportPadding(net.sf.jasperreports.engine.JRLineBox)</method>
-	</difference>
-	<difference>
 		<className>net/sf/jasperreports/engine/export/ooxml/DocxTableHelper</className>
 		<differenceType>7006</differenceType>
 		<method>int getRowMaxTopPadding()</method>

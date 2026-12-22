@@ -32,8 +32,6 @@ import java.io.OutputStream;
 import java.io.Writer;
 import java.text.AttributedCharacterIterator;
 import java.text.AttributedCharacterIterator.Attribute;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -761,7 +759,6 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 			// top padding plus top border width in the row below the top of the row
 			float maxTopPadding = 0;
 			int maxBottomPadding = 0; //for some strange reason, the bottom margin affects the row height; subtracting it here
-			float maxBottomBorder = 0;
 			GridRow gridRow = grid.getRow(row);
 			int rowSize = gridRow.size();
 			for (int col = 0; col < rowSize; col++)
@@ -784,12 +781,6 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 					{
 						maxBottomPadding = bottomPadding;
 					}
-
-					float bottomBorder = box.getBottomPen().getLineWidth() == null ? 0 : box.getBottomPen().getLineWidth();
-					if (maxBottomBorder < bottomBorder)
-					{
-						maxBottomBorder = bottomBorder;
-					}
 				}
 				
 				if (isFlexibleRowHeight && !allowRowResize) // when flexible row height is required, once allowRowResize becomes true, will remain true
@@ -803,10 +794,6 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 				}
 			}
 			tableHelper.setRowMaxTopPadding(maxTopPadding);
-			tableHelper.getCellHelper().setRowMaxBottomPadding(
-				maxBottomPadding,
-				getMaxBottomPaddingCells(gridRow, maxBottomPadding, maxBottomBorder)
-				);
 
 			int rowHeight = gridLayout.getRowHeight(row) - maxBottomPadding;
 
@@ -1165,48 +1152,6 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 
 			iterator.setIndex(runLimit);
 		}
-	}
-
-
-	/**
-	 * Word draws a row of exact height that height plus the largest bottom padding plus bottom border in the row,
-	 * less the row's thickest bottom border, and LibreOffice that height plus the largest bottom padding.
-	 * They agree when a cell has both the largest bottom padding and the thickest bottom border; otherwise
-	 * Word draws the row short. Writing the largest bottom padding on the cells of anchored images with the
-	 * thickest bottom border makes them agree, and doesn't move the pictures, which are placed from the top of
-	 * their cells. Other cells keep their own bottom padding, as a larger bottom margin could cut off text, frames
-	 * or inline images, and so do cells spanning rows, whose bottom margin applies to their last row.
-	 *
-	 * @return the cells to write the largest bottom padding on, none when no cell needs it
-	 */
-	private List<JRExporterGridCell> getMaxBottomPaddingCells(GridRow gridRow, int maxBottomPadding, float maxBottomBorder)
-	{
-		List<JRExporterGridCell> cells = new ArrayList<>();
-		for (int col = 0; col < gridRow.size(); col++)
-		{
-			JRExporterGridCell gridCell = gridRow.get(col);
-			JRLineBox box = gridCell.getBox();
-			float bottomBorder = box == null || box.getBottomPen().getLineWidth() == null ? 0 : box.getBottomPen().getLineWidth();
-			if (box != null && bottomBorder == maxBottomBorder)
-			{
-				Integer bottomPadding = box.getBottomPadding();
-				if (bottomPadding != null && bottomPadding == maxBottomPadding)
-				{
-					return Collections.emptyList();
-				}
-
-				if (
-					crtDocHelper == docHelper // images are anchored in document.xml and inline in header.xml
-					&& gridCell.getType() == JRExporterGridCell.TYPE_ELEMENT_CELL
-					&& gridCell.getRowSpan() == 1
-					&& gridCell.getElement() instanceof JRPrintImage
-					)
-				{
-					cells.add(gridCell);
-				}
-			}
-		}
-		return cells;
 	}
 
 

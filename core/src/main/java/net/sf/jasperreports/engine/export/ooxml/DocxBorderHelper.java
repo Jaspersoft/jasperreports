@@ -79,14 +79,14 @@ public class DocxBorderHelper extends BaseHelper
 	}
 
 	/**
-	 * @param bottomPadding the bottom padding to write instead of the box's, or null to write the box's
+	 *
 	 */
-	public void exportPadding(JRLineBox box, Integer bottomPadding)
+	public void exportPadding(JRLineBox box)
 	{
 		write("      <w:tcMar>\n");
 		exportPadding(box.getTopPadding(), DocxBorderInfo.TOP_BORDER);
 		exportPadding(box.getLeftPadding(), DocxBorderInfo.LEFT_BORDER);
-		exportPadding(bottomPadding == null ? box.getBottomPadding() : bottomPadding, DocxBorderInfo.BOTTOM_BORDER);
+		exportPadding(box.getBottomPadding(), DocxBorderInfo.BOTTOM_BORDER);
 		exportPadding(box.getRightPadding(), DocxBorderInfo.RIGHT_BORDER);
 		write("      </w:tcMar>\n");
 	}
