@@ -130,7 +130,6 @@
 											<excludes combine.children="append">
 												<exclude>org.apache.felix:org.apache.felix.framework</exclude>
 												<exclude>org.codehaus.mojo:animal-sniffer-annotations</exclude>
-												<exclude>org.osgi:osgi.core</exclude>
 											</excludes>
 										</alignWithReferenceBom>
 									</rules>
