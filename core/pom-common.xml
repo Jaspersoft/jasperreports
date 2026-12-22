@@ -189,24 +189,6 @@
 			<scope>compile</scope>
 			<optional>true</optional>
 		</dependency>
-		<!--
-			dependencies here are for controlling their versions and avoid CVEs;
-			each of them is also mentioned in the maven-dependency-plugin below
-		-->
-		<dependency>
-			<groupId>org.apache.commons</groupId>
-			<artifactId>commons-lang3</artifactId>
-			<version>${commons-lang3.version}</version>
-			<scope>runtime</scope>
-			<optional>false</optional>
-		</dependency>
-        <dependency>
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-api</artifactId>
-            <version>${slf4j.version}</version>
-			<scope>runtime</scope>
-			<optional>false</optional>
-        </dependency>
 	</dependencies>
 	<build>
 		<resources>
@@ -295,8 +277,6 @@
 				<version>${maven-dependency-plugin.version}</version>
 				<configuration>
 					<ignoredUnusedDeclaredDependencies>
-						<dependency>org.apache.commons:commons-lang3</dependency>
-						<dependency>org.slf4j:slf4j-api</dependency>
 						<!-- only needed by javac to resolve supertypes of org.w3c.dom.svg interfaces -->
 						<dependency>xml-apis:xml-apis</dependency>
 					</ignoredUnusedDeclaredDependencies>
@@ -306,6 +286,68 @@
 					</ignoredUsedUndeclaredDependencies>
 				</configuration>
 			</plugin>
+			<plugin>
+				<groupId>org.codehaus.mojo</groupId>
+				<artifactId>flatten-maven-plugin</artifactId>
+				<version>${flatten-maven-plugin.version}</version>
+				<configuration>
+					<!--
+						embedBuildProfileDependencies only embeds dependencies of profiles declared in the module's own POM,
+						so the pinned-versions profile below, inherited by both core modules, needs the dependencies
+						taken from the resolved model; unlike the default flatten handling, resolve would also keep
+						test scoped dependencies, which core does not have
+					-->
+					<pomElements>
+						<dependencies>resolve</dependencies>
+					</pomElements>
+				</configuration>
+			</plugin>
 		</plugins>
 	</build>
+	<profiles>
+		<!--
+			dependencies here are for controlling their versions and avoid CVEs;
+			each of them is also mentioned in the maven-dependency-plugin configuration below;
+			build with -DskipPinnedVersions from time to time to check whether they are still needed
+		-->
+		<profile>
+			<id>pinned-versions</id>
+			<activation>
+				<property>
+					<name>!skipPinnedVersions</name>
+				</property>
+			</activation>
+			<dependencies>
+				<dependency>
+					<groupId>org.apache.commons</groupId>
+					<artifactId>commons-lang3</artifactId>
+					<version>${commons-lang3.version}</version>
+					<scope>runtime</scope>
+					<optional>false</optional>
+				</dependency>
+				<dependency>
+					<groupId>org.slf4j</groupId>
+					<artifactId>slf4j-api</artifactId>
+					<version>${slf4j.version}</version>
+					<scope>runtime</scope>
+					<optional>false</optional>
+				</dependency>
+			</dependencies>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-dependency-plugin</artifactId>
+						<version>${maven-dependency-plugin.version}</version>
+						<configuration>
+							<ignoredUnusedDeclaredDependencies combine.children="append">
+								<dependency>org.apache.commons:commons-lang3</dependency>
+								<dependency>org.slf4j:slf4j-api</dependency>
+							</ignoredUnusedDeclaredDependencies>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 </project>

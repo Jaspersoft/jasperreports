@@ -49,33 +49,44 @@
 			<scope>compile</scope>
 			<optional>false</optional>
 		</dependency>
+	</dependencies>
+	<profiles>
 		<!--
 			dependencies here are for controlling their versions and avoid CVEs;
-			each of them is also mentioned in the maven-dependency-plugin below
+			each of them is also mentioned in the maven-dependency-plugin configuration below;
+			build with -DskipPinnedVersions from time to time to check whether they are still needed
 		-->
-		<dependency>
-			<groupId>com.aayushatharva.brotli4j</groupId>
-			<artifactId>brotli4j</artifactId>
-			<version>1.24.0</version>
-			<scope>runtime</scope>
-			<optional>false</optional>
-		</dependency>
-	</dependencies>
-	<build>
-		<plugins>
-			<plugin>
-				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-dependency-plugin</artifactId>
-				<version>${maven-dependency-plugin.version}</version>
-				<configuration>
-					<ignoredUnusedDeclaredDependencies combine.children="append">
-						<dependency>com.aayushatharva.brotli4j:brotli4j</dependency>
-					</ignoredUnusedDeclaredDependencies>
-				</configuration>
-			</plugin>
-		</plugins>
-	</build>
-	<profiles>
+		<profile>
+			<id>pinned-versions</id>
+			<activation>
+				<property>
+					<name>!skipPinnedVersions</name>
+				</property>
+			</activation>
+			<dependencies>
+				<dependency>
+					<groupId>com.aayushatharva.brotli4j</groupId>
+					<artifactId>brotli4j</artifactId>
+					<version>1.24.0</version>
+					<scope>runtime</scope>
+					<optional>false</optional>
+				</dependency>
+			</dependencies>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-dependency-plugin</artifactId>
+						<version>${maven-dependency-plugin.version}</version>
+						<configuration>
+							<ignoredUnusedDeclaredDependencies combine.children="append">
+								<dependency>com.aayushatharva.brotli4j:brotli4j</dependency>
+							</ignoredUnusedDeclaredDependencies>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
 		<profile>
 			<id>jaspersoft-bom</id>
 			<build>

@@ -59,30 +59,43 @@
 			<scope>compile</scope>
 			<optional>false</optional>
 		</dependency>
+	</dependencies>
+	<profiles>
 		<!--
 			dependencies here are for controlling their versions and avoid CVEs;
-			each of them is also mentioned in the maven-dependency-plugin below
+			each of them is also mentioned in the maven-dependency-plugin configuration below;
+			build with -DskipPinnedVersions from time to time to check whether they are still needed
 		-->
-		<dependency>
-			<groupId>org.apache.commons</groupId>
-			<artifactId>commons-lang3</artifactId>
-			<version>${commons-lang3.version}</version>
-			<scope>runtime</scope>
-			<optional>false</optional>
-		</dependency>
-	</dependencies>
-	<build>
-		<plugins>
-			<plugin>
-				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-dependency-plugin</artifactId>
-				<version>${maven-dependency-plugin.version}</version>
-				<configuration>
-					<ignoredUnusedDeclaredDependencies combine.children="append">
-						<dependency>org.apache.commons:commons-lang3</dependency>
-					</ignoredUnusedDeclaredDependencies>
-				</configuration>
-			</plugin>
-		</plugins>
-	</build>
+		<profile>
+			<id>pinned-versions</id>
+			<activation>
+				<property>
+					<name>!skipPinnedVersions</name>
+				</property>
+			</activation>
+			<dependencies>
+				<dependency>
+					<groupId>org.apache.commons</groupId>
+					<artifactId>commons-lang3</artifactId>
+					<version>${commons-lang3.version}</version>
+					<scope>runtime</scope>
+					<optional>false</optional>
+				</dependency>
+			</dependencies>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-dependency-plugin</artifactId>
+						<version>${maven-dependency-plugin.version}</version>
+						<configuration>
+							<ignoredUnusedDeclaredDependencies combine.children="append">
+								<dependency>org.apache.commons:commons-lang3</dependency>
+							</ignoredUnusedDeclaredDependencies>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 </project>

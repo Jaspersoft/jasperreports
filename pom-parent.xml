@@ -187,6 +187,7 @@
 				<configuration>
 					<updatePomFile>true</updatePomFile>
 					<flattenMode>oss</flattenMode>
+					<embedBuildProfileDependencies>true</embedBuildProfileDependencies>
 				</configuration>
 				<executions>
 					<execution>
