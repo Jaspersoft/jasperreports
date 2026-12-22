@@ -1113,8 +1113,8 @@ public class JRXlsxExporter extends JRXlsAbstractExporter<XlsxReportConfiguratio
 								ratioY = availableImageHeight / normalWidth;
 								ratioX = ratioX < ratioY ? ratioX : ratioY;
 								ratioY = ratioX;
-								imageWidth = (int)(normalHeight * ratioX);
-								imageHeight = (int)(normalWidth * ratioY);
+								imageWidth = normalHeight * ratioX;
+								imageHeight = normalWidth * ratioY;
 								cropLeft = ImageUtil.getXAlignFactor(image) * (availableImageHeight - imageHeight) / availableImageHeight;
 								cropRight = (1f - ImageUtil.getXAlignFactor(image)) * (availableImageHeight - imageHeight) / availableImageHeight;
 								cropTop = ImageUtil.getYAlignFactor(image) * (availableImageWidth - imageWidth) / availableImageWidth;
@@ -1131,8 +1131,8 @@ public class JRXlsxExporter extends JRXlsAbstractExporter<XlsxReportConfiguratio
 								ratioY = availableImageHeight / normalWidth;
 								ratioX = ratioX < ratioY ? ratioX : ratioY;
 								ratioY = ratioX;
-								imageWidth = (int)(normalHeight * ratioX);
-								imageHeight = (int)(normalWidth * ratioY);
+								imageWidth = normalHeight * ratioX;
+								imageHeight = normalWidth * ratioY;
 								cropLeft = ImageUtil.getXAlignFactor(image) * (availableImageHeight - imageHeight) / availableImageHeight;
 								cropRight = (1f - ImageUtil.getXAlignFactor(image)) * (availableImageHeight - imageHeight) / availableImageHeight;
 								cropTop = ImageUtil.getYAlignFactor(image) * (availableImageWidth - imageWidth) / availableImageWidth;
@@ -1144,8 +1144,8 @@ public class JRXlsxExporter extends JRXlsAbstractExporter<XlsxReportConfiguratio
 								ratioY = availableImageHeight / normalHeight;
 								ratioX = ratioX < ratioY ? ratioX : ratioY;
 								ratioY = ratioX;
-								imageWidth = (int)(normalWidth * ratioX);
-								imageHeight = (int)(normalHeight * ratioY);
+								imageWidth = normalWidth * ratioX;
+								imageHeight = normalHeight * ratioY;
 								cropLeft = ImageUtil.getXAlignFactor(image) * (availableImageWidth - imageWidth) / availableImageWidth;
 								cropRight = (1f - ImageUtil.getXAlignFactor(image)) * (availableImageWidth - imageWidth) / availableImageWidth;
 								cropTop = ImageUtil.getYAlignFactor(image) * (availableImageHeight - imageHeight) / availableImageHeight;
@@ -1158,8 +1158,8 @@ public class JRXlsxExporter extends JRXlsAbstractExporter<XlsxReportConfiguratio
 								ratioY = availableImageHeight / normalHeight;
 								ratioX = ratioX < ratioY ? ratioX : ratioY;
 								ratioY = ratioX;
-								imageWidth = (int)(normalWidth * ratioX);
-								imageHeight = (int)(normalHeight * ratioY);
+								imageWidth = normalWidth * ratioX;
+								imageHeight = normalHeight * ratioY;
 								cropLeft = ImageUtil.getXAlignFactor(image) * (availableImageWidth - imageWidth) / availableImageWidth;
 								cropRight = (1f - ImageUtil.getXAlignFactor(image)) * (availableImageWidth - imageWidth) / availableImageWidth;
 								cropTop = ImageUtil.getYAlignFactor(image) * (availableImageHeight - imageHeight) / availableImageHeight;
@@ -1242,16 +1242,12 @@ public class JRXlsxExporter extends JRXlsAbstractExporter<XlsxReportConfiguratio
 				drawingHelper.write("</xdr:cNvPr><xdr:cNvPicPr/></xdr:nvPicPr>\n");
 				drawingHelper.write("<xdr:blipFill>\n");
 				drawingHelper.write("<a:blip r:embed=\"" + imageProcessorResult.imagePath + "\"/>");
-				drawingHelper.write("<a:srcRect/>");
-				drawingHelper.write("<a:stretch><a:fillRect");
-				drawingHelper.write(" l=\"" + (int)(100000 * cropLeft) + "\"");
-				drawingHelper.write(" t=\"" + (int)(100000 * cropTop) + "\"");
-				drawingHelper.write(" r=\"" + (int)(100000 * cropRight) + "\"");
-				drawingHelper.write(" b=\"" + (int)(100000 * cropBottom) + "\"");
-				drawingHelper.write("/></a:stretch>\n");
+				drawingHelper.write(OoxmlUtils.getPictureCrop(cropLeft, cropTop, cropRight, cropBottom) + "\n");
 				drawingHelper.write("</xdr:blipFill>\n");
 				drawingHelper.write("<xdr:spPr>\n");
-				drawingHelper.write("  <a:xfrm rot=\"" + (60000 * angle) + "\">\n");
+				// the angle is written as positive (-90 as 270): for a negative angle, LibreOffice doesn't take the anchor
+				// as the picture's box after rotation, so a picture rotated 90 degrees left overflows its cell
+				drawingHelper.write("  <a:xfrm rot=\"" + (60000 * ((angle + 360) % 360)) + "\">\n");
 				drawingHelper.write("    <a:off x=\"0\" y=\"0\"/>\n");
 				drawingHelper.write("    <a:ext cx=\"" + LengthUtil.emu(0, reportDpi) + "\" cy=\"" + LengthUtil.emu(0, reportDpi) + "\"/>");
 				drawingHelper.write("  </a:xfrm>\n");

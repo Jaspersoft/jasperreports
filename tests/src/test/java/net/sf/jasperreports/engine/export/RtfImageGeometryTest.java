@@ -63,13 +63,15 @@ import net.sf.jasperreports.renderers.Graphics2DRenderable;
  * the shape rectangle is the rotated picture's bounding box, so in the picture's own frame
  * its width and height are swapped.
  * <p>
- * Every image is 120 x 80 with 4 padding, so 112 x 72 is available to it,
- * and its natural size is the fractional 50.6 x 30.3, so that rounding shows.
+ * Every image is 120 x 80 with 4 padding, so 112 x 72 is available to it. The natural size is the fractional
+ * 50.6 x 30.3, so that rounding shows, or 150.6 x 90.3 for a CLIP image larger than its box, which is cropped.
  */
 public class RtfImageGeometryTest
 {
 	private static final double NATURAL_WIDTH = 50.6;
 	private static final double NATURAL_HEIGHT = 30.3;
+	private static final double LARGE_NATURAL_WIDTH = 150.6;
+	private static final double LARGE_NATURAL_HEIGHT = 90.3;
 
 	private static final int BOX_WIDTH = 120;
 	private static final int BOX_HEIGHT = 80;
@@ -105,10 +107,19 @@ public class RtfImageGeometryTest
 	{
 		private static final long serialVersionUID = 1L;
 
+		private final double width;
+		private final double height;
+
+		FractionalSizeRenderer(double width, double height)
+		{
+			this.width = width;
+			this.height = height;
+		}
+
 		@Override
 		public Dimension2D getDimension(JasperReportsContext jasperReportsContext)
 		{
-			return new SimpleDimension2D(NATURAL_WIDTH, NATURAL_HEIGHT);
+			return new SimpleDimension2D(width, height);
 		}
 
 		@Override
@@ -130,13 +141,28 @@ public class RtfImageGeometryTest
 	}
 
 	/**
-	 * The shape is the whole padded area; the crops, negative when the picture is smaller than it,
-	 * must show the picture at its natural size, at the offset its alignment gives in its own frame.
+	 * The picture fits in its box: the shape is the picture at its natural size, at the offset its alignment
+	 * gives in its own frame, turned onto the padded area, with no crops.
 	 */
 	@Test
 	public void clip() throws JRException
 	{
-		List<Shape> shapes = export(ScaleImageEnum.CLIP);
+		checkClip(NATURAL_WIDTH, NATURAL_HEIGHT);
+	}
+
+	/**
+	 * The picture is larger than its box: the shape is the part of it its alignment puts in its own frame,
+	 * turned onto the padded area, and the rest is cropped, with positive crops.
+	 */
+	@Test
+	public void clipLarge() throws JRException
+	{
+		checkClip(LARGE_NATURAL_WIDTH, LARGE_NATURAL_HEIGHT);
+	}
+
+	private void checkClip(double naturalWidth, double naturalHeight) throws JRException
+	{
+		List<Shape> shapes = export(ScaleImageEnum.CLIP, naturalWidth, naturalHeight);
 		List<String> errors = new ArrayList<>();
 		for (int i = 0; i < shapes.size(); i++)
 		{
@@ -146,25 +172,53 @@ public class RtfImageGeometryTest
 			VerticalImageAlignEnum vAlign = V_ALIGNS[i % V_ALIGNS.length];
 			String label = rotation.getName() + " " + hAlign.getName() + "/" + vAlign.getName();
 
-			check(errors, label + " shape left", shape.left, 0, SHAPE_TOLERANCE);
-			check(errors, label + " shape top", shape.top, 0, SHAPE_TOLERANCE);
-			check(errors, label + " shape width", shape.width, AVAILABLE_WIDTH, SHAPE_TOLERANCE);
-			check(errors, label + " shape height", shape.height, AVAILABLE_HEIGHT, SHAPE_TOLERANCE);
-
 			boolean swapped = rotation == RotationEnum.LEFT || rotation == RotationEnum.RIGHT;
 			double frameWidth = swapped ? AVAILABLE_HEIGHT : AVAILABLE_WIDTH;
 			double frameHeight = swapped ? AVAILABLE_WIDTH : AVAILABLE_HEIGHT;
 
-			double pictureWidth = frameWidth / (1 - shape.cropLeft - shape.cropRight);
-			double pictureHeight = frameHeight / (1 - shape.cropTop - shape.cropBottom);
-			check(errors, label + " picture width", pictureWidth, NATURAL_WIDTH, CROP_TOLERANCE);
-			check(errors, label + " picture height", pictureHeight, NATURAL_HEIGHT, CROP_TOLERANCE);
-			check(errors, label + " picture left gap", - shape.cropLeft * pictureWidth,
-				ImageUtil.getXAlignFactor(hAlign) * (frameWidth - NATURAL_WIDTH), CROP_TOLERANCE);
-			check(errors, label + " picture top gap", - shape.cropTop * pictureHeight,
-				ImageUtil.getYAlignFactor(vAlign) * (frameHeight - NATURAL_HEIGHT), CROP_TOLERANCE);
+			// the picture in its own frame, and the part of it inside the frame
+			double pictureX = ImageUtil.getXAlignFactor(hAlign) * (frameWidth - naturalWidth);
+			double pictureY = ImageUtil.getYAlignFactor(vAlign) * (frameHeight - naturalHeight);
+			double visibleX = Math.max(0, pictureX);
+			double visibleY = Math.max(0, pictureY);
+			double visibleWidth = Math.min(frameWidth, pictureX + naturalWidth) - visibleX;
+			double visibleHeight = Math.min(frameHeight, pictureY + naturalHeight) - visibleY;
+
+			check(errors, label + " crop left", shape.cropLeft, (visibleX - pictureX) / naturalWidth, CROP_TOLERANCE);
+			check(errors, label + " crop top", shape.cropTop, (visibleY - pictureY) / naturalHeight, CROP_TOLERANCE);
+			check(errors, label + " crop right", shape.cropRight, (pictureX + naturalWidth - visibleX - visibleWidth) / naturalWidth, CROP_TOLERANCE);
+			check(errors, label + " crop bottom", shape.cropBottom, (pictureY + naturalHeight - visibleY - visibleHeight) / naturalHeight, CROP_TOLERANCE);
+
+			// where the visible part lands on the padded area, from two opposite corners
+			double[] corner1 = toPaddedArea(rotation, visibleX, visibleY);
+			double[] corner2 = toPaddedArea(rotation, visibleX + visibleWidth, visibleY + visibleHeight);
+			double left = Math.min(corner1[0], corner2[0]);
+			double top = Math.min(corner1[1], corner2[1]);
+			check(errors, label + " shape left", shape.left, left, SHAPE_TOLERANCE);
+			check(errors, label + " shape top", shape.top, top, SHAPE_TOLERANCE);
+			check(errors, label + " shape width", shape.width, Math.max(corner1[0], corner2[0]) - left, SHAPE_TOLERANCE);
+			check(errors, label + " shape height", shape.height, Math.max(corner1[1], corner2[1]) - top, SHAPE_TOLERANCE);
 		}
 		assertNoErrors(errors);
+	}
+
+	/**
+	 * Maps a point of the image's own frame to the padded area it is turned onto.
+	 */
+	private static double[] toPaddedArea(RotationEnum rotation, double x, double y)
+	{
+		switch (rotation)
+		{
+			case LEFT:
+				return new double[]{y, AVAILABLE_HEIGHT - x};
+			case RIGHT:
+				return new double[]{AVAILABLE_WIDTH - y, x};
+			case UPSIDE_DOWN:
+				return new double[]{AVAILABLE_WIDTH - x, AVAILABLE_HEIGHT - y};
+			case NONE:
+			default:
+				return new double[]{x, y};
+		}
 	}
 
 	/**
@@ -174,7 +228,7 @@ public class RtfImageGeometryTest
 	@Test
 	public void retainShape() throws JRException
 	{
-		List<Shape> shapes = export(ScaleImageEnum.RETAIN_SHAPE);
+		List<Shape> shapes = export(ScaleImageEnum.RETAIN_SHAPE, NATURAL_WIDTH, NATURAL_HEIGHT);
 		List<String> errors = new ArrayList<>();
 		for (int i = 0; i < shapes.size(); i++)
 		{
@@ -226,7 +280,7 @@ public class RtfImageGeometryTest
 		assertNoErrors(errors);
 	}
 
-	private List<Shape> export(ScaleImageEnum scaleImage) throws JRException
+	private List<Shape> export(ScaleImageEnum scaleImage, double naturalWidth, double naturalHeight) throws JRException
 	{
 		int columns = H_ALIGNS.length * V_ALIGNS.length;
 
@@ -236,7 +290,7 @@ public class RtfImageGeometryTest
 		print.setPageHeight(ROTATIONS.length * (BOX_HEIGHT + GAP));
 
 		JRBasePrintPage page = new JRBasePrintPage();
-		FractionalSizeRenderer renderer = new FractionalSizeRenderer();
+		FractionalSizeRenderer renderer = new FractionalSizeRenderer(naturalWidth, naturalHeight);
 		for (int r = 0; r < ROTATIONS.length; r++)
 		{
 			for (int c = 0; c < columns; c++)

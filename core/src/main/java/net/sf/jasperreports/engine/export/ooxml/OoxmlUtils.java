@@ -108,12 +108,41 @@ public final class OoxmlUtils
 		return hash;
 	}
 	
-	public static byte[] getSalt() 
+	public static byte[] getSalt()
 	{
 		SecureRandom random = new SecureRandom();
 		byte[] salt = new byte[16];
 		random.nextBytes(salt);
 		return salt;
+	}
+
+	/**
+	 * Returns the <code>a:srcRect</code> and <code>a:stretch</code> elements that place a picture inside its frame,
+	 * given the picture's insets from the frame edges, as fractions of the frame, negative where the picture
+	 * overflows the frame.
+	 * <p>
+	 * The insets could be written as <code>a:fillRect</code> insets, but LibreOffice ignores those and stretches
+	 * the picture to the whole frame. So they are written as the equivalent <code>a:srcRect</code> crop instead,
+	 * in fractions of the picture: negative where the picture is smaller than the frame, which pads it, and positive
+	 * where it overflows, which crops it. The picture spans <code>1 - left - right</code> of the frame width,
+	 * so an inset of <code>left</code> frame widths is a crop of <code>-left / (1 - left - right)</code> picture widths,
+	 * and likewise for the height.
+	 */
+	static String getPictureCrop(double insetLeft, double insetTop, double insetRight, double insetBottom)
+	{
+		double width = 1 - insetLeft - insetRight;
+		double height = 1 - insetTop - insetBottom;
+		// a picture with no width or height in the frame shows nothing, and dividing by its size would give infinite crops
+		double cropLeft = width > 0 ? -insetLeft / width : 0;
+		double cropRight = width > 0 ? -insetRight / width : 0;
+		double cropTop = height > 0 ? -insetTop / height : 0;
+		double cropBottom = height > 0 ? -insetBottom / height : 0;
+		return "<a:srcRect"
+			+ " l=\"" + Math.round(100000 * cropLeft) + "\""
+			+ " t=\"" + Math.round(100000 * cropTop) + "\""
+			+ " r=\"" + Math.round(100000 * cropRight) + "\""
+			+ " b=\"" + Math.round(100000 * cropBottom) + "\""
+			+ "/><a:stretch><a:fillRect/></a:stretch>";
 	}
 
 }

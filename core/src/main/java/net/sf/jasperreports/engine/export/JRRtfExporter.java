@@ -1145,8 +1145,13 @@ public class JRRtfExporter extends JRAbstractExporter<RtfReportConfiguration, Rt
 				{
 					case CLIP:
 					{
-						float normalWidth = availableImageWidth;
-						float normalHeight = availableImageHeight;
+						boolean swapped = printImage.getRotation() == RotationEnum.LEFT || printImage.getRotation() == RotationEnum.RIGHT;
+						// the image's own frame: the padded area, with its width and height swapped for 90 and 270 degree rotations
+						float frameWidth = swapped ? availableImageHeight : availableImageWidth;
+						float frameHeight = swapped ? availableImageWidth : availableImageHeight;
+
+						float normalWidth = frameWidth;
+						float normalHeight = frameHeight;
 
 						Dimension2D dimension = imageProcessorResult.dimension;
 						if (dimension != null)
@@ -1158,160 +1163,74 @@ public class JRRtfExporter extends JRAbstractExporter<RtfReportConfiguration, Rt
 						switch (printImage.getRotation())
 						{
 							case LEFT:
-								if (dimension == null)
-								{
-									normalWidth = availableImageHeight;
-									normalHeight = availableImageWidth;
-								}
-								switch (printImage.getHorizontalImageAlign())
-								{
-									case RIGHT :
-										cropLeft = (- availableImageHeight + normalWidth) / normalWidth;
-										cropRight = 0;
-										break;
-									case CENTER :
-										cropLeft = (- availableImageHeight + normalWidth) / normalWidth / 2;
-										cropRight = cropLeft;
-										break;
-									case LEFT :
-									default :
-										cropLeft = 0;
-										cropRight = (- availableImageHeight + normalWidth) / normalWidth;
-										break;
-								}
-								switch (printImage.getVerticalImageAlign())
-								{
-									case TOP :
-										cropTop = 0;
-										cropBottom = (- availableImageWidth + normalHeight) / normalHeight;
-										break;
-									case MIDDLE :
-										cropTop = (- availableImageWidth + normalHeight) / normalHeight / 2;
-										cropBottom = cropTop;
-										break;
-									case BOTTOM :
-									default :
-										cropTop = (- availableImageWidth + normalHeight) / normalHeight;
-										cropBottom = 0;
-										break;
-								}
 								angle = -90;
 								break;
 							case RIGHT:
-								if (dimension == null)
-								{
-									normalWidth = availableImageHeight;
-									normalHeight = availableImageWidth;
-								}
-								switch (printImage.getHorizontalImageAlign())
-								{
-									case RIGHT :
-										cropLeft = (- availableImageHeight + normalWidth) / normalWidth;
-										cropRight = 0;
-										break;
-									case CENTER :
-										cropLeft = (- availableImageHeight + normalWidth) / normalWidth / 2;
-										cropRight = cropLeft;
-										break;
-									case LEFT :
-									default :
-										cropLeft = 0;
-										cropRight = (- availableImageHeight + normalWidth) / normalWidth;
-										break;
-								}
-								switch (printImage.getVerticalImageAlign())
-								{
-									case TOP :
-										cropTop = 0;
-										cropBottom = (- availableImageWidth + normalHeight) / normalHeight;
-										break;
-									case MIDDLE :
-										cropTop = (- availableImageWidth + normalHeight) / normalHeight / 2;
-										cropBottom = cropTop;
-										break;
-									case BOTTOM :
-									default :
-										cropTop = (- availableImageWidth + normalHeight) / normalHeight;
-										cropBottom = 0;
-										break;
-								}
 								angle = 90;
 								break;
 							case UPSIDE_DOWN:
-								switch (printImage.getHorizontalImageAlign())
-								{
-									case RIGHT :
-										cropLeft = (- availableImageWidth + normalWidth) / normalWidth;
-										cropRight = 0;
-										break;
-									case CENTER :
-										cropLeft = (- availableImageWidth + normalWidth) / normalWidth / 2;
-										cropRight = cropLeft;
-										break;
-									case LEFT :
-									default :
-										cropLeft = 0;
-										cropRight = (- availableImageWidth + normalWidth) / normalWidth;
-										break;
-								}
-								switch (printImage.getVerticalImageAlign())
-								{
-									case TOP :
-										cropTop = 0;
-										cropBottom = (- availableImageHeight + normalHeight) / normalHeight;
-										break;
-									case MIDDLE :
-										cropTop = (- availableImageHeight + normalHeight) / normalHeight / 2;
-										cropBottom = cropTop;
-										break;
-									case BOTTOM :
-									default :
-										cropTop = (- availableImageHeight + normalHeight) / normalHeight;
-										cropBottom = 0;
-										break;
-								}
 								angle = 180;
 								break;
 							case NONE:
 							default:
-								switch (printImage.getHorizontalImageAlign())
-								{
-									case RIGHT :
-										cropLeft = (- availableImageWidth + normalWidth) / normalWidth;
-										cropRight = 0;
-										break;
-									case CENTER :
-										cropLeft = (- availableImageWidth + normalWidth) / normalWidth / 2;
-										cropRight = cropLeft;
-										break;
-									case LEFT :
-									default :
-										cropLeft = 0;
-										cropRight = (- availableImageWidth + normalWidth) / normalWidth;
-										break;
-								}
-								switch (printImage.getVerticalImageAlign())
-								{
-									case TOP :
-										cropTop = 0;
-										cropBottom = (- availableImageHeight + normalHeight) / normalHeight;
-										break;
-									case MIDDLE :
-										cropTop = (- availableImageHeight + normalHeight) / normalHeight / 2;
-										cropBottom = cropTop;
-										break;
-									case BOTTOM :
-									default :
-										cropTop = (- availableImageHeight + normalHeight) / normalHeight;
-										cropBottom = 0;
-										break;
-								}
 								angle = 0;
 								break;
 						}
 
-						imageWidth = availableImageWidth;
-						imageHeight = availableImageHeight;
+						// The shape could be the whole padded area, with negative crops padding the picture to it, but LibreOffice
+						// ignores those and stretches the picture to the shape. So the shape holds just the visible part of the
+						// picture, and only an overflow is cropped, with positive crops. Word shows the same pixels in the same place.
+						float pictureX = ImageUtil.getXAlignFactor(printImage) * (frameWidth - normalWidth);
+						float pictureY = ImageUtil.getYAlignFactor(printImage) * (frameHeight - normalHeight);
+						float visibleX = Math.max(0, pictureX);
+						float visibleY = Math.max(0, pictureY);
+						float visibleWidth = Math.max(0, Math.min(frameWidth, pictureX + normalWidth) - visibleX);
+						float visibleHeight = Math.max(0, Math.min(frameHeight, pictureY + normalHeight) - visibleY);
+
+						// a picture with no width or height has nothing to crop, and would divide by zero
+						if (normalWidth > 0)
+						{
+							cropLeft = (visibleX - pictureX) / normalWidth;
+							cropRight = (pictureX + normalWidth - visibleX - visibleWidth) / normalWidth;
+						}
+						if (normalHeight > 0)
+						{
+							cropTop = (visibleY - pictureY) / normalHeight;
+							cropBottom = (pictureY + normalHeight - visibleY - visibleHeight) / normalHeight;
+						}
+
+						// the shape turns about its centre, so the visible part's centre keeps its offset
+						// from the frame centre, turned by the same angle (clockwise, with y pointing down)
+						float dx = visibleX + visibleWidth / 2 - frameWidth / 2;
+						float dy = visibleY + visibleHeight / 2 - frameHeight / 2;
+						float turnedDx;
+						float turnedDy;
+						switch (angle)
+						{
+							case 90:
+								turnedDx = -dy;
+								turnedDy = dx;
+								break;
+							case -90:
+								turnedDx = dy;
+								turnedDy = -dx;
+								break;
+							case 180:
+								turnedDx = -dx;
+								turnedDy = -dy;
+								break;
+							case 0:
+							default:
+								turnedDx = dx;
+								turnedDy = dy;
+								break;
+						}
+
+						// the shape rectangle is the rotated picture's bounding box, so it is swapped back for 90 and 270 degrees
+						imageWidth = swapped ? visibleHeight : visibleWidth;
+						imageHeight = swapped ? visibleWidth : visibleHeight;
+						xoffset = availableImageWidth / 2f + turnedDx - imageWidth / 2;
+						yoffset = availableImageHeight / 2f + turnedDy - imageHeight / 2;
 
 						break;
 					}
