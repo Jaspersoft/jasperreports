@@ -60,6 +60,7 @@ import net.sf.jasperreports.engine.util.SimpleDimension2D;
 import net.sf.jasperreports.export.SimpleExporterInput;
 import net.sf.jasperreports.export.SimpleHtmlExporterOutput;
 import net.sf.jasperreports.export.SimpleHtmlReportConfiguration;
+import net.sf.jasperreports.export.type.HtmlSizeUnitEnum;
 import net.sf.jasperreports.renderers.AbstractRenderToImageAwareRenderer;
 import net.sf.jasperreports.renderers.DimensionRenderable;
 import net.sf.jasperreports.renderers.Graphics2DRenderable;
@@ -70,13 +71,20 @@ import net.sf.jasperreports.util.Base64Util;
 /**
  * Tests that CLIP images exported to HTML are shown at their natural size, at the position
  * given by their alignment, whatever the image DPI and whether images are files or embedded.
+ * Like the cells around them, they must also follow the zoom ratio, the report DPI and the
+ * HTML size unit.
  * <p>
  * The checks are on the outcome rather than on a particular markup: the size a browser shows
  * a raster at is the CSS size when one is written, and the raster's own pixel size otherwise,
- * so the test reads the rasters back to find their pixel size.
+ * so the test reads the rasters back to find their pixel size. Every length is converted to
+ * the CSS px a browser shows it at, then to report pixels, so the expected values are the same
+ * for every zoom ratio and size unit.
+ * <p>
+ * A natural size is in 1/72 inch whatever the report DPI, as in the PDF and Graphics2D exporters,
+ * so in report pixels it is the natural size times the report DPI over 72.
  * <p>
  * Every image is a CLIP image of 120 x 80 with 4 padding, so 112 x 72 is available to it,
- * and its natural size is the fractional 50.6 x 30.3, so that rounding shows.
+ * and its natural size is the fractional 50.6 x 30.3, so that rounding shows, or it has none.
  */
 public class HtmlClipImageTest
 {
@@ -89,15 +97,21 @@ public class HtmlClipImageTest
 	private static final int AVAILABLE_WIDTH = BOX_WIDTH - 2 * PADDING;
 	private static final int AVAILABLE_HEIGHT = BOX_HEIGHT - 2 * PADDING;
 
-	// in CSS px; well under the error of rounding to whole pixels, well over float noise
+	// in report pixels; well under the error of rounding to whole pixels, well over float noise
 	private static final double TOLERANCE = 0.05;
+
+	// CSS px per CSS pt
+	private static final double PX_PER_PT = 96.0 / 72.0;
 
 	private static final RotationEnum[] ROTATIONS = {RotationEnum.NONE, RotationEnum.LEFT, RotationEnum.RIGHT, RotationEnum.UPSIDE_DOWN};
 	private static final HorizontalImageAlignEnum[] H_ALIGNS = {HorizontalImageAlignEnum.LEFT, HorizontalImageAlignEnum.CENTER, HorizontalImageAlignEnum.RIGHT};
 	private static final VerticalImageAlignEnum[] V_ALIGNS = {VerticalImageAlignEnum.TOP, VerticalImageAlignEnum.MIDDLE, VerticalImageAlignEnum.BOTTOM};
 
 	private static final Pattern IMG = Pattern.compile("<img [^>]*>");
-	private static final Pattern BACKGROUND = Pattern.compile("background-image: url\\('([^']*)'\\)[^\"]*\"");
+	// the rotated box, then the background image inside it
+	private static final Pattern BACKGROUND = Pattern.compile(
+		"<div style=\"width: ([^;]*); height: ([^;]*); position: absolute; overflow: hidden; left: ([^;]*);top: ([^;]*); [^\"]*\">"
+		+ "<div style=\"[^\"]*background-image: url\\('([^']*)'\\)[^\"]*\"");
 	private static final Pattern SVG_VIEW_BOX = Pattern.compile("<svg [^>]*viewBox=\"([^\"]*)\"");
 
 	/**
@@ -123,27 +137,82 @@ public class HtmlClipImageTest
 		}
 	}
 
+	/**
+	 * The same drawing with no natural size, a Graphics2DRenderable that is not a DimensionRenderable, as the charts renderer is.
+	 */
+	private static class NoNaturalSizeRenderer extends AbstractRenderToImageAwareRenderer implements Graphics2DRenderable
+	{
+		private static final long serialVersionUID = 1L;
+
+		@Override
+		public void render(JasperReportsContext jasperReportsContext, Graphics2D grx, Rectangle2D rectangle)
+		{
+			grx.setColor(Color.BLACK);
+			grx.fill(rectangle);
+			grx.setColor(Color.RED);
+			grx.fill(new Rectangle2D.Double(rectangle.getX(), rectangle.getY(), rectangle.getWidth() / 4, rectangle.getHeight() / 4));
+		}
+	}
+
 	@DataProvider
 	public Object[][] rasterCases()
 	{
 		return new Object[][] {
-			{72, false},
-			{72, true},
-			{300, false},
-			{300, true},
+			// image DPI, embedded, zoom ratio, size unit, report DPI
+			{72, false, 1f, HtmlSizeUnitEnum.PIXEL, 72},
+			{72, true, 1f, HtmlSizeUnitEnum.PIXEL, 72},
+			{300, false, 1f, HtmlSizeUnitEnum.PIXEL, 72},
+			{300, true, 1f, HtmlSizeUnitEnum.PIXEL, 72},
+			{72, false, 2f, HtmlSizeUnitEnum.PIXEL, 72},
+			{300, true, 2f, HtmlSizeUnitEnum.PIXEL, 72},
+			{72, false, 1f, HtmlSizeUnitEnum.POINT, 72},
+			{300, true, 1f, HtmlSizeUnitEnum.POINT, 72},
+			{72, false, 1f, HtmlSizeUnitEnum.PIXEL, 144},
+			{300, true, 1f, HtmlSizeUnitEnum.PIXEL, 144},
+			{300, false, 1.5f, HtmlSizeUnitEnum.POINT, 96},
 		};
 	}
 
 	/**
 	 * Unrotated images are written as an absolutely positioned img, rotated ones as a background image
 	 * inside a rotated box. Both must show the raster at the natural size; for the img, the position is
-	 * also checked, as it is computed by the exporter rather than left to background-position.
+	 * also checked, as it is computed by the exporter rather than left to background-position, and so is
+	 * the rotated box, whose size and offset the exporter computes too.
 	 */
 	@Test(dataProvider = "rasterCases")
-	public void rasterizedImage(int imageDpi, boolean embedImage) throws Exception
+	public void rasterizedImage(int imageDpi, boolean embedImage, float zoomRatio, HtmlSizeUnitEnum sizeUnit, int reportDpi) throws Exception
+	{
+		// the natural size in report pixels
+		checkRasterizedImages(new FractionalSizeRenderer(), NATURAL_WIDTH * reportDpi / 72.0, NATURAL_HEIGHT * reportDpi / 72.0,
+			false, imageDpi, embedImage, zoomRatio, sizeUnit, reportDpi);
+	}
+
+	/**
+	 * A renderer with no natural size is drawn at the available area, so it must be shown at that size, whatever
+	 * the image DPI, and its raster must have that shape. As in the PDF and Graphics2D exporters, the area is not
+	 * swapped for a quarter turn: the drawing is turned and clipped by the box.
+	 */
+	@Test(dataProvider = "rasterCases")
+	public void rasterizedImageWithoutNaturalSize(int imageDpi, boolean embedImage, float zoomRatio, HtmlSizeUnitEnum sizeUnit, int reportDpi) throws Exception
+	{
+		checkRasterizedImages(new NoNaturalSizeRenderer(), AVAILABLE_WIDTH, AVAILABLE_HEIGHT,
+			true, imageDpi, embedImage, zoomRatio, sizeUnit, reportDpi);
+	}
+
+	/**
+	 * @param naturalWidth the width every image must be shown at, in report pixels
+	 * @param naturalHeight the height every image must be shown at, in report pixels
+	 * @param drawnAtShownSize whether the raster must also have the shown size's shape, as the exporter drew it at that size
+	 */
+	private void checkRasterizedImages(Renderable renderer, double naturalWidth, double naturalHeight, boolean drawnAtShownSize,
+		int imageDpi, boolean embedImage, float zoomRatio, HtmlSizeUnitEnum sizeUnit, int reportDpi) throws Exception
 	{
 		Map<String, byte[]> files = new HashMap<>();
-		String html = export(new FractionalSizeRenderer(), imageDpi, embedImage, files);
+		String html = export(renderer, imageDpi, embedImage, zoomRatio, sizeUnit, reportDpi, files);
+
+		// the CSS px a browser shows one report pixel at: the exporter writes a length of n report pixels
+		// as n * zoomRatio * 72 / reportDpi, followed by the size unit
+		double scale = zoomRatio * 72.0 / reportDpi * (sizeUnit == HtmlSizeUnitEnum.POINT ? PX_PER_PT : 1);
 
 		List<String> errors = new ArrayList<>();
 
@@ -160,12 +229,16 @@ public class HtmlClipImageTest
 
 			BufferedImage raster = readRaster(attribute(img, "src"), files);
 			String style = attribute(img, "style");
-			double width = cssLength(style, "width", attribute(img, "width"), raster.getWidth());
-			double height = cssLength(style, "height", attribute(img, "height"), raster.getHeight());
-			check(errors, label + " width", width, NATURAL_WIDTH);
-			check(errors, label + " height", height, NATURAL_HEIGHT);
-			check(errors, label + " left", cssLength(style, "left", null, 0), ImageUtil.getXAlignFactor(hAlign) * (AVAILABLE_WIDTH - NATURAL_WIDTH));
-			check(errors, label + " top", cssLength(style, "top", null, 0), ImageUtil.getYAlignFactor(vAlign) * (AVAILABLE_HEIGHT - NATURAL_HEIGHT));
+			double width = cssLength(style, "width", attribute(img, "width"), raster.getWidth(), scale);
+			double height = cssLength(style, "height", attribute(img, "height"), raster.getHeight(), scale);
+			check(errors, label + " width", width, naturalWidth);
+			check(errors, label + " height", height, naturalHeight);
+			check(errors, label + " left", cssLength(style, "left", null, 0, scale), ImageUtil.getXAlignFactor(hAlign) * (AVAILABLE_WIDTH - naturalWidth));
+			check(errors, label + " top", cssLength(style, "top", null, 0, scale), ImageUtil.getYAlignFactor(vAlign) * (AVAILABLE_HEIGHT - naturalHeight));
+			if (drawnAtShownSize)
+			{
+				checkRasterShape(errors, label, raster, naturalWidth, naturalHeight);
+			}
 		}
 
 		// the other three rows are rotated, and their images are all background images
@@ -177,35 +250,58 @@ public class HtmlClipImageTest
 			String label = "rotated " + rotation.getName() + " #" + (count % (H_ALIGNS.length * V_ALIGNS.length));
 			count++;
 
-			BufferedImage raster = readRaster(background.group(1), files);
+			// the box is the available area turned with the image, so it is swapped for a quarter turn,
+			// and shifted so that it turns about the available area's centre
+			boolean swapped = rotation == RotationEnum.LEFT || rotation == RotationEnum.RIGHT;
+			check(errors, label + " box width", cssLength(background.group(1), 0, scale), swapped ? AVAILABLE_HEIGHT : AVAILABLE_WIDTH);
+			check(errors, label + " box height", cssLength(background.group(2), 0, scale), swapped ? AVAILABLE_WIDTH : AVAILABLE_HEIGHT);
+			check(errors, label + " box left", cssLength(background.group(3), 0, scale), swapped ? (AVAILABLE_WIDTH - AVAILABLE_HEIGHT) / 2.0 : 0);
+			check(errors, label + " box top", cssLength(background.group(4), 0, scale), swapped ? (AVAILABLE_HEIGHT - AVAILABLE_WIDTH) / 2.0 : 0);
+
+			BufferedImage raster = readRaster(background.group(5), files);
 			Matcher size = Pattern.compile("background-size: ([^;\"]*)").matcher(background.group());
 			Assert.assertTrue(size.find(), label + " has no background-size");
 			String[] values = size.group(1).trim().split("\\s+");
 			// background-size: auto (one value or two) is the raster's own size
-			double width = cssLength(values[0], raster.getWidth());
-			double height = cssLength(values.length > 1 ? values[1] : "auto", raster.getHeight());
-			check(errors, label + " width", width, NATURAL_WIDTH);
-			check(errors, label + " height", height, NATURAL_HEIGHT);
+			double width = cssLength(values[0], raster.getWidth(), scale);
+			double height = cssLength(values.length > 1 ? values[1] : "auto", raster.getHeight(), scale);
+			check(errors, label + " width", width, naturalWidth);
+			check(errors, label + " height", height, naturalHeight);
+			if (drawnAtShownSize)
+			{
+				checkRasterShape(errors, label, raster, naturalWidth, naturalHeight);
+			}
 		}
 		Assert.assertEquals(count, (ROTATIONS.length - 1) * H_ALIGNS.length * V_ALIGNS.length, "background images, one per rotated image");
 
 		Assert.assertTrue(errors.isEmpty(), errors.size() + " wrong values at " + imageDpi + " dpi, "
-			+ (embedImage ? "embedded" : "as files") + ":\n" + String.join("\n", errors));
+			+ (embedImage ? "embedded" : "as files") + ", zoom " + zoomRatio + ", " + sizeUnit.getName()
+			+ ", report DPI " + reportDpi + ":\n" + String.join("\n", errors));
+	}
+
+	@DataProvider
+	public Object[][] svgCases()
+	{
+		return new Object[][] {
+			{72},
+			{144},
+		};
 	}
 
 	/**
 	 * Embedded SVG images are written inline, cropped by a viewBox whose origin is the image's offset
-	 * from the box, negated. It is in the SVG's own units, so the image DPI plays no part.
+	 * from the box, negated. It is in the SVG's own units, those of its natural size, so the image DPI
+	 * plays no part, and the box is converted to them from report pixels.
 	 */
-	@Test
-	public void embeddedSvgImage() throws Exception
+	@Test(dataProvider = "svgCases")
+	public void embeddedSvgImage(int reportDpi) throws Exception
 	{
 		String svg =
 			"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n"
 			+ "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + NATURAL_WIDTH + "\" height=\"" + NATURAL_HEIGHT + "\">\n"
 			+ "<rect x=\"0\" y=\"0\" width=\"" + NATURAL_WIDTH + "\" height=\"" + NATURAL_HEIGHT + "\" fill=\"black\"/>\n"
 			+ "</svg>\n";
-		String html = export(SimpleDataRenderer.getInstance(svg.getBytes(StandardCharsets.UTF_8)), 72, true, new HashMap<>());
+		String html = export(SimpleDataRenderer.getInstance(svg.getBytes(StandardCharsets.UTF_8)), 72, true, 1f, HtmlSizeUnitEnum.PIXEL, reportDpi, new HashMap<>());
 
 		List<String> errors = new ArrayList<>();
 
@@ -219,23 +315,35 @@ public class HtmlClipImageTest
 			VerticalImageAlignEnum vAlign = V_ALIGNS[i % V_ALIGNS.length];
 			String label = rotation.getName() + " " + hAlign.getName() + "/" + vAlign.getName();
 
-			// alignment applies in the rotated image's frame, which is swapped for a quarter turn
+			// alignment applies in the rotated image's frame, which is swapped for a quarter turn;
+			// the frame in the SVG's units
 			boolean swapped = rotation == RotationEnum.LEFT || rotation == RotationEnum.RIGHT;
-			double frameWidth = swapped ? AVAILABLE_HEIGHT : AVAILABLE_WIDTH;
-			double frameHeight = swapped ? AVAILABLE_WIDTH : AVAILABLE_HEIGHT;
+			double frameWidth = (swapped ? AVAILABLE_HEIGHT : AVAILABLE_WIDTH) * 72.0 / reportDpi;
+			double frameHeight = (swapped ? AVAILABLE_WIDTH : AVAILABLE_HEIGHT) * 72.0 / reportDpi;
 
 			String[] viewBox = viewBoxes.get(i).trim().split("\\s+");
 			check(errors, label + " viewBox x", Double.parseDouble(viewBox[0]), ImageUtil.getXAlignFactor(hAlign) * (NATURAL_WIDTH - frameWidth));
 			check(errors, label + " viewBox y", Double.parseDouble(viewBox[1]), ImageUtil.getYAlignFactor(vAlign) * (NATURAL_HEIGHT - frameHeight));
+			check(errors, label + " viewBox width", Double.parseDouble(viewBox[2]), frameWidth);
+			check(errors, label + " viewBox height", Double.parseDouble(viewBox[3]), frameHeight);
 		}
 
-		Assert.assertTrue(errors.isEmpty(), errors.size() + " wrong values:\n" + String.join("\n", errors));
+		Assert.assertTrue(errors.isEmpty(), errors.size() + " wrong values at report DPI " + reportDpi + ":\n" + String.join("\n", errors));
 	}
 
-	private String export(Renderable renderer, int imageDpi, boolean embedImage, Map<String, byte[]> files) throws JRException
+	private String export(
+		Renderable renderer,
+		int imageDpi,
+		boolean embedImage,
+		float zoomRatio,
+		HtmlSizeUnitEnum sizeUnit,
+		int reportDpi,
+		Map<String, byte[]> files
+		) throws JRException
 	{
 		JasperPrint print = new JasperPrint();
 		print.setName("HtmlClipImage");
+		print.setDpi(reportDpi);
 		print.setPageWidth(H_ALIGNS.length * V_ALIGNS.length * (BOX_WIDTH + 10));
 		print.setPageHeight(ROTATIONS.length * (BOX_HEIGHT + 10));
 
@@ -265,6 +373,8 @@ public class HtmlClipImageTest
 
 		SimpleHtmlReportConfiguration configuration = new SimpleHtmlReportConfiguration();
 		configuration.setEmbedImage(embedImage);
+		configuration.setZoomRatio(zoomRatio);
+		configuration.setSizeUnit(sizeUnit);
 
 		StringWriter out = new StringWriter();
 		SimpleHtmlExporterOutput output = new SimpleHtmlExporterOutput(out);
@@ -311,34 +421,53 @@ public class HtmlClipImageTest
 
 	/**
 	 * The value of a property in a style attribute, or else of an HTML attribute (a number of CSS px),
-	 * or else the default, as a browser would take it.
+	 * or else the default (in CSS px), as a browser would take it, in report pixels.
+	 *
+	 * @param scale the CSS px a browser shows one report pixel at
 	 */
-	private static double cssLength(String style, String property, String attribute, double defaultValue)
+	private static double cssLength(String style, String property, String attribute, double defaultValue, double scale)
 	{
 		if (style != null)
 		{
 			Matcher matcher = Pattern.compile("(?:^|[;\\s])" + property + "\\s*:\\s*([^;]*)").matcher(style);
 			if (matcher.find())
 			{
-				return cssLength(matcher.group(1).trim(), defaultValue);
+				return cssLength(matcher.group(1).trim(), defaultValue, scale);
 			}
 		}
 		if (attribute != null)
 		{
-			return Double.parseDouble(attribute);
+			return Double.parseDouble(attribute) / scale;
 		}
-		return defaultValue;
+		return defaultValue / scale;
 	}
 
-	private static double cssLength(String value, double autoValue)
+	/**
+	 * A CSS length, or else for auto the given value (in CSS px), in report pixels.
+	 *
+	 * @param scale the CSS px a browser shows one report pixel at
+	 */
+	private static double cssLength(String value, double autoValue, double scale)
 	{
+		double px;
 		if ("auto".equals(value))
 		{
-			return autoValue;
+			px = autoValue;
 		}
-		// the default size unit is px, and the report DPI and zoom are the defaults, so a CSS px is a report pixel
-		Assert.assertTrue(value.endsWith("px"), "unexpected CSS length " + value);
-		return Double.parseDouble(value.substring(0, value.length() - 2));
+		else if (value.endsWith("px"))
+		{
+			px = Double.parseDouble(value.substring(0, value.length() - 2));
+		}
+		else if (value.endsWith("pt"))
+		{
+			px = Double.parseDouble(value.substring(0, value.length() - 2)) * PX_PER_PT;
+		}
+		else
+		{
+			Assert.fail("unexpected CSS length " + value);
+			return 0;
+		}
+		return px / scale;
 	}
 
 	private static String attribute(String tag, String name)
@@ -356,6 +485,20 @@ public class HtmlClipImageTest
 			found.add(matcher.group(group));
 		}
 		return found;
+	}
+
+	/**
+	 * Checks that a raster was drawn at the shape of the given size, give or take the rounding to whole pixels,
+	 * so that showing it at that size does not distort the drawing. Its pixel count depends on the resolution
+	 * the renderer is rasterized at, which is not what is checked here.
+	 */
+	private static void checkRasterShape(List<String> errors, String label, BufferedImage raster, double width, double height)
+	{
+		double expectedWidth = raster.getHeight() * width / height;
+		if (Math.abs(raster.getWidth() - expectedWidth) > 1.5)
+		{
+			errors.add(String.format("%s raster: %dx%d pixels, not the shape of %.2fx%.2f", label, raster.getWidth(), raster.getHeight(), width, height));
+		}
 	}
 
 	private static void check(List<String> errors, String what, double actual, double expected)

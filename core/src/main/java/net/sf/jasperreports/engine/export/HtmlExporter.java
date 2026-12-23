@@ -1247,7 +1247,7 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 						{
 							// the natural size, in the same units as the box; a raster's own size is its pixel size,
 							// which differs from the natural size when the image DPI is not the report DPI
-							Dimension2D clipSize = getClipImageSize(renderer, imageProcessorResult.dimension);
+							Dimension2D clipSize = getClipImageSize(renderer, imageProcessorResult);
 							backgroundSize =
 								clipSize == null
 								? "auto"
@@ -1288,6 +1288,8 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 				}
 				else if (imageProcessorResult.isEmbededSvgData)
 				{
+					// the width and height attributes are in the exporter's size unit, with the zoom applied, like the cell
+					// around the image, as SVG lengths accept CSS units; the viewBox, if any, is in the SVG's own units
 					writer.write("<svg");
 
 					switch (scaleImage)
@@ -1305,10 +1307,10 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 							}
 				
 							writer.write(" width=\"");
-							writer.write(String.valueOf(availableImageWidth));
+							writer.write(toSizeUnit(availableImageWidth));
 							writer.write("\"");
 							writer.write(" height=\"");
-							writer.write(String.valueOf(availableImageHeight));
+							writer.write(toSizeUnit(availableImageHeight));
 							writer.write("\"");
 							writer.write(" preserveAspectRatio=\"none\"");
 
@@ -1325,22 +1327,26 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 								normalWidth = dimension.getWidth();
 								normalHeight = dimension.getHeight();
 	
+								// the viewBox is in the SVG's own units, those of its natural size, so the box is converted to them
+								double boxWidth = availableImageWidth / getNaturalSizeScale();
+								double boxHeight = availableImageHeight / getNaturalSizeScale();
+
 								writer.write(" viewBox=\"");
-								writer.write(String.valueOf(ImageUtil.getXAlignFactor(image) * (normalWidth - availableImageWidth)));
+								writer.write(String.valueOf(ImageUtil.getXAlignFactor(image) * (normalWidth - boxWidth)));
 								writer.write(" ");
-								writer.write(String.valueOf(ImageUtil.getYAlignFactor(image) * (normalHeight - availableImageHeight)));
+								writer.write(String.valueOf(ImageUtil.getYAlignFactor(image) * (normalHeight - boxHeight)));
 								writer.write(" ");
-								writer.write(String.valueOf(availableImageWidth));
+								writer.write(String.valueOf(boxWidth));
 								writer.write(" ");
-								writer.write(String.valueOf(availableImageHeight));
+								writer.write(String.valueOf(boxHeight));
 								writer.write("\"");
 							}
 
 							writer.write(" width=\"");
-							writer.write(String.valueOf(availableImageWidth));
+							writer.write(toSizeUnit(availableImageWidth));
 							writer.write("\"");
 							writer.write(" height=\"");
-							writer.write(String.valueOf(availableImageHeight));
+							writer.write(toSizeUnit(availableImageHeight));
 							writer.write("\"");
 
 							break;
@@ -1372,13 +1378,13 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 								if ( ratio > (double)availableImageWidth / (double)availableImageHeight )
 								{
 									writer.write(" width=\"");
-									writer.write(String.valueOf(availableImageWidth));
+									writer.write(toSizeUnit(availableImageWidth));
 									writer.write("\"");
 								}
 								else
 								{
 									writer.write(" height=\"");
-									writer.write(String.valueOf(availableImageHeight));
+									writer.write(toSizeUnit(availableImageHeight));
 									writer.write("\"");
 								}
 							}
@@ -1419,7 +1425,7 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 							
 							// null for lazy images, whose natural size is not known; the browser shows them
 							// at their own size, top left aligned, and clips them with the div around
-							Dimension2D clipSize = getClipImageSize(renderer, imageProcessorResult.dimension);
+							Dimension2D clipSize = getClipImageSize(renderer, imageProcessorResult);
 							if (clipSize != null)
 							{
 								// these calculations assume that the image td does not stretch due to other cells.
@@ -1548,15 +1554,18 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 
 
 	/**
-	 * Returns the size a CLIP image is shown at: its natural size, with width and height swapped when
+	 * Returns the size a CLIP image is shown at, in report pixels: its natural size, with width and height swapped when
 	 * its EXIF orientation is a quarter turn, since browsers apply that orientation to the image.
-	 * Returns null when the natural size is not known, as for lazy images.
+	 * A renderer with no natural size is shown at the size the exporter drew it at, whatever the image DPI.
+	 * Returns null when neither is known, as for lazy images, whose raster the exporter does not produce.
 	 */
-	private Dimension2D getClipImageSize(Renderable renderer, Dimension2D dimension) throws JRException
+	private Dimension2D getClipImageSize(Renderable renderer, InternalImageProcessorResult imageProcessorResult) throws JRException
 	{
+		Dimension2D dimension = imageProcessorResult.dimension;
 		if (dimension == null)
 		{
-			return null;
+			// already in report pixels, as it is the available area, possibly swapped
+			return imageProcessorResult.drawnSize;
 		}
 
 		ExifOrientationEnum exifOrientation = ExifOrientationEnum.NORMAL;
@@ -1565,15 +1574,28 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 			exifOrientation = ImageUtil.getExifOrientation(((DataRenderable)renderer).getData(getJasperReportsContext()));
 		}
 
+		double width = dimension.getWidth() * getNaturalSizeScale();
+		double height = dimension.getHeight() * getNaturalSizeScale();
+
 		if (
 			ExifOrientationEnum.LEFT == exifOrientation
 			|| ExifOrientationEnum.RIGHT == exifOrientation
 			)
 		{
-			return new SimpleDimension2D(dimension.getHeight(), dimension.getWidth());
+			return new SimpleDimension2D(height, width);
 		}
 
-		return dimension;
+		return new SimpleDimension2D(width, height);
+	}
+
+
+	/**
+	 * Returns the report pixels in one unit of an image's natural size. The natural size is in 1/72 inch,
+	 * whatever the report DPI, as in the PDF and Graphics2D exporters, while report pixels are 1/reportDpi inch.
+	 */
+	private double getNaturalSizeScale()
+	{
+		return (double)reportDpi / JasperPrint.DEFAULT_REPORT_DPI;
 	}
 
 
@@ -1590,7 +1612,7 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 		) throws IOException
 	{
 		// filling the box rather than sized in CSS px, as the box is in the exporter's size unit, with the zoom applied;
-		// the viewBox below is in report pixels and gets scaled to the box
+		// the viewBox below is in the SVG's own units and gets scaled to the box
 		writer.write("<svg style=\"display: block;\" width=\"100%\" height=\"100%\"");
 
 		Dimension2D dimension = imageProcessorResult.dimension;
@@ -1601,15 +1623,19 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 
 			if (scaleImage == ScaleImageEnum.CLIP)
 			{
-				// natural size, positioned by the alignment, like background-size: auto
+				// natural size, positioned by the alignment, like background-size: auto;
+				// the SVG's own units are those of its natural size, so the box, in report pixels, is converted to them
+				double boxWidth = width / getNaturalSizeScale();
+				double boxHeight = height / getNaturalSizeScale();
+
 				writer.write(" viewBox=\"");
-				writer.write(String.valueOf(ImageUtil.getXAlignFactor(image) * (normalWidth - width)));
+				writer.write(String.valueOf(ImageUtil.getXAlignFactor(image) * (normalWidth - boxWidth)));
 				writer.write(" ");
-				writer.write(String.valueOf(ImageUtil.getYAlignFactor(image) * (normalHeight - height)));
+				writer.write(String.valueOf(ImageUtil.getYAlignFactor(image) * (normalHeight - boxHeight)));
 				writer.write(" ");
-				writer.write(String.valueOf(width));
+				writer.write(String.valueOf(boxWidth));
 				writer.write(" ");
-				writer.write(String.valueOf(height));
+				writer.write(String.valueOf(boxHeight));
 				writer.write("\"");
 			}
 			else
@@ -1709,6 +1735,7 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 		{
 			String imageSource = null;
 			Dimension2D dimension = null;
+			Dimension2D drawnSize = null;
 			boolean isEmbededSvgData = false;
 			
 			if (isLazy)
@@ -1742,19 +1769,7 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 				{
 					if (embedImage)
 					{
-						Dimension dim =	null;
-						
-						if (
-							imageElement.getRotation() == RotationEnum.LEFT
-							|| imageElement.getRotation() == RotationEnum.RIGHT
-							)
-						{
-							dim =	new Dimension(availableImageHeight, availableImageWidth);
-						}
-						else
-						{
-							dim =	new Dimension(availableImageWidth, availableImageHeight);
-						}
+						Dimension dim = getDrawnSize(dimension);
 
 						DataRenderable dataRenderer = null;
 						
@@ -1776,6 +1791,12 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 									dim,
 									ModeEnum.OPAQUE == imageElement.getMode() ? imageElement.getBackcolor() : null
 									);
+						}
+
+						if (dataRenderer != renderer)
+						{
+							// the exporter draws the image: at its natural size if it has one, else at dim
+							drawnSize = dim;
 						}
 						
 						byte[] imageData = dataRenderer.getData(jasperReportsContext);
@@ -1834,19 +1855,7 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 						HtmlResourceHandler imageHandler = getExporterOutput().getImageHandler();
 						if (imageHandler != null)
 						{
-							Dimension dim =	null;
-							
-							if (
-								imageElement.getRotation() == RotationEnum.LEFT
-								|| imageElement.getRotation() == RotationEnum.RIGHT
-								)
-							{
-								dim =	new Dimension(availableImageHeight, availableImageWidth);
-							}
-							else
-							{
-								dim =	new Dimension(availableImageWidth, availableImageHeight);
-							}
+							Dimension dim = getDrawnSize(dimension);
 
 							DataRenderable dataRenderer = null;
 							
@@ -1868,6 +1877,12 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 										dim,
 										ModeEnum.OPAQUE == imageElement.getMode() ? imageElement.getBackcolor() : null
 										);
+							}
+
+							if (dataRenderer != renderer)
+							{
+								// the exporter draws the image: at its natural size if it has one, else at dim
+								drawnSize = dim;
 							}
 
 							byte[] imageData = dataRenderer.getData(jasperReportsContext);
@@ -1898,8 +1913,26 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 				new InternalImageProcessorResult(
 					imageSource, 
 					dimension,
+					drawnSize,
 					isEmbededSvgData
 					);
+		}
+
+		/**
+		 * Returns the size a renderer that has no natural size is drawn at: the available area, swapped for a quarter
+		 * turn so that the turned drawing fills the box. For CLIP, it is the available area as it is, as in the PDF and
+		 * Graphics2D exporters, which draw such renderers at the unrotated available area and clip the turned drawing.
+		 */
+		private Dimension getDrawnSize(Dimension2D dimension)
+		{
+			if (
+				(imageElement.getRotation() == RotationEnum.LEFT || imageElement.getRotation() == RotationEnum.RIGHT)
+				&& !(imageElement.getScaleImage() == ScaleImageEnum.CLIP && dimension == null)
+				)
+			{
+				return new Dimension(availableImageHeight, availableImageWidth);
+			}
+			return new Dimension(availableImageWidth, availableImageHeight);
 		}
 	}
 	
@@ -1908,16 +1941,20 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 	{
 		protected final String imageSource;
 		protected final Dimension2D dimension;
+		// the size, in report pixels, the exporter draws an image it draws itself at when it has no natural size, or null
+		protected final Dimension2D drawnSize;
 		protected final boolean isEmbededSvgData;
 		
 		protected InternalImageProcessorResult(
 			String imagePath, 
 			Dimension2D dimension,
+			Dimension2D drawnSize,
 			boolean isEmbededSvgData
 			)
 		{
 			this.imageSource = imagePath;
 			this.dimension = dimension;
+			this.drawnSize = drawnSize;
 			this.isEmbededSvgData = isEmbededSvgData;
 		}
 	}
