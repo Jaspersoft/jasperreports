@@ -916,8 +916,8 @@ public class JROdtExporter extends JRAbstractExporter<OdtReportConfiguration, Od
 			int imageWidth = availableImageWidth;
 			int imageHeight = availableImageHeight;
 
-			int xoffset = 0;
-			int yoffset = 0;
+			double xoffset = 0;
+			double yoffset = 0;
 			
 			double cropTop = 0;
 			double cropLeft = 0;
@@ -939,15 +939,15 @@ public class JROdtExporter extends JRAbstractExporter<OdtReportConfiguration, Od
 						case LEFT:
 							imageWidth = availableImageHeight;
 							imageHeight = availableImageWidth;
-							xoffset = (int)((availableImageWidth - availableImageHeight) / 2f);
-							yoffset = - (int)((availableImageWidth - availableImageHeight) / 2f);
+							xoffset = (availableImageWidth - availableImageHeight) / 2d;
+							yoffset = - (availableImageWidth - availableImageHeight) / 2d;
 							angle = Math.PI / 2;
 							break;
 						case RIGHT:
 							imageWidth = availableImageHeight;
 							imageHeight = availableImageWidth;
-							xoffset = (int)((availableImageWidth - availableImageHeight) / 2f);
-							yoffset = - (int)((availableImageWidth - availableImageHeight) / 2f);
+							xoffset = (availableImageWidth - availableImageHeight) / 2d;
+							yoffset = - (availableImageWidth - availableImageHeight) / 2d;
 							angle = - Math.PI / 2;
 							break;
 						case UPSIDE_DOWN:
@@ -994,18 +994,18 @@ public class JROdtExporter extends JRAbstractExporter<OdtReportConfiguration, Od
 								case RIGHT :
 									cropLeft = normalWidth - availableImageHeight;
 									cropRight = 0;
-									yoffset = - (availableImageWidth - availableImageHeight) / 2 - (availableImageHeight - imageWidth);
+									yoffset = - (availableImageWidth - availableImageHeight) / 2d - (availableImageHeight - imageWidth);
 									break;
 								case CENTER :
 									cropLeft = (normalWidth - availableImageHeight) / 2;
 									cropRight = cropLeft;
-									yoffset = - (availableImageWidth - availableImageHeight) / 2 - (availableImageHeight - imageWidth) / 2;
+									yoffset = - (availableImageWidth - availableImageHeight) / 2d - (availableImageHeight - imageWidth) / 2d;
 									break;
 								case LEFT :
 								default :
 									cropLeft = 0;
 									cropRight = normalWidth - availableImageHeight;
-									yoffset = - (availableImageWidth - availableImageHeight) / 2;
+									yoffset = - (availableImageWidth - availableImageHeight) / 2d;
 									break;
 							}
 							switch (imageElement.getVerticalImageAlign())
@@ -1013,18 +1013,18 @@ public class JROdtExporter extends JRAbstractExporter<OdtReportConfiguration, Od
 								case TOP :
 									cropTop = 0;
 									cropBottom = normalHeight - availableImageWidth;
-									xoffset = (availableImageWidth - availableImageHeight) / 2;
+									xoffset = (availableImageWidth - availableImageHeight) / 2d;
 									break;
 								case MIDDLE :
 									cropTop = (normalHeight - availableImageWidth) / 2;
 									cropBottom = cropTop;
-									xoffset = (availableImageWidth - availableImageHeight) / 2 + (availableImageWidth - imageHeight) / 2;
+									xoffset = (availableImageWidth - availableImageHeight) / 2d + (availableImageWidth - imageHeight) / 2d;
 									break;
 								case BOTTOM :
 								default :
 									cropTop = normalHeight - availableImageWidth;
 									cropBottom = 0;
-									xoffset = (availableImageWidth - availableImageHeight) / 2 + availableImageWidth - imageHeight;
+									xoffset = (availableImageWidth - availableImageHeight) / 2d + availableImageWidth - imageHeight;
 									break;
 							}
 							angle = Math.PI / 2;
@@ -1042,18 +1042,18 @@ public class JROdtExporter extends JRAbstractExporter<OdtReportConfiguration, Od
 								case RIGHT :
 									cropLeft = normalWidth - availableImageHeight;
 									cropRight = 0;
-									yoffset = - (availableImageWidth - availableImageHeight) / 2 + (availableImageHeight - imageWidth);
+									yoffset = - (availableImageWidth - availableImageHeight) / 2d + (availableImageHeight - imageWidth);
 									break;
 								case CENTER :
 									cropLeft = (normalWidth - availableImageHeight) / 2;
 									cropRight = cropLeft;
-									yoffset = - (availableImageWidth - availableImageHeight) / 2 + (availableImageHeight - imageWidth) / 2;
+									yoffset = - (availableImageWidth - availableImageHeight) / 2d + (availableImageHeight - imageWidth) / 2d;
 									break;
 								case LEFT :
 								default :
 									cropLeft = 0;
 									cropRight = normalWidth - availableImageHeight;
-									yoffset = - (availableImageWidth - availableImageHeight) / 2;
+									yoffset = - (availableImageWidth - availableImageHeight) / 2d;
 									break;
 							}
 							switch (imageElement.getVerticalImageAlign())
@@ -1061,18 +1061,18 @@ public class JROdtExporter extends JRAbstractExporter<OdtReportConfiguration, Od
 								case TOP :
 									cropTop = 0;
 									cropBottom = normalHeight - availableImageWidth;
-									xoffset = (availableImageWidth - availableImageHeight) / 2;
+									xoffset = (availableImageWidth - availableImageHeight) / 2d;
 									break;
 								case MIDDLE :
 									cropTop = (normalHeight - availableImageWidth) / 2;
 									cropBottom = cropTop;
-									xoffset = (availableImageWidth - availableImageHeight) / 2 - (availableImageWidth - imageHeight) / 2;
+									xoffset = (availableImageWidth - availableImageHeight) / 2d - (availableImageWidth - imageHeight) / 2d;
 									break;
 								case BOTTOM :
 								default :
 									cropTop = normalHeight - availableImageWidth;
 									cropBottom = 0;
-									xoffset = (availableImageWidth - availableImageHeight) / 2 - (availableImageWidth - imageHeight);
+									xoffset = (availableImageWidth - availableImageHeight) / 2d - (availableImageWidth - imageHeight);
 									break;
 							}
 							angle = - Math.PI / 2;
@@ -1090,7 +1090,7 @@ public class JROdtExporter extends JRAbstractExporter<OdtReportConfiguration, Od
 								case CENTER :
 									cropLeft = (normalWidth - availableImageWidth) / 2;
 									cropRight = cropLeft;
-									xoffset = - (availableImageWidth - imageWidth) / 2;
+									xoffset = - (availableImageWidth - imageWidth) / 2d;
 									break;
 								case LEFT :
 								default :
@@ -1109,7 +1109,7 @@ public class JROdtExporter extends JRAbstractExporter<OdtReportConfiguration, Od
 								case MIDDLE :
 									cropTop = (normalHeight - availableImageHeight) / 2;
 									cropBottom = cropTop;
-									yoffset = - (availableImageHeight - imageHeight) / 2;
+									yoffset = - (availableImageHeight - imageHeight) / 2d;
 									break;
 								case BOTTOM :
 								default :
@@ -1134,7 +1134,7 @@ public class JROdtExporter extends JRAbstractExporter<OdtReportConfiguration, Od
 								case CENTER :
 									cropLeft = (normalWidth - availableImageWidth) / 2;
 									cropRight = cropLeft;
-									xoffset = (availableImageWidth - imageWidth) / 2;
+									xoffset = (availableImageWidth - imageWidth) / 2d;
 									break;
 								case LEFT :
 								default :
@@ -1153,7 +1153,7 @@ public class JROdtExporter extends JRAbstractExporter<OdtReportConfiguration, Od
 								case MIDDLE :
 									cropTop = (normalHeight - availableImageHeight) / 2;
 									cropBottom = cropTop;
-									yoffset = (availableImageHeight - imageHeight) / 2;
+									yoffset = (availableImageHeight - imageHeight) / 2d;
 									break;
 								case BOTTOM :
 								default :
@@ -1206,12 +1206,12 @@ public class JROdtExporter extends JRAbstractExporter<OdtReportConfiguration, Od
 							ratioY = availableImageHeight / normalWidth;
 							ratioX = ratioX < ratioY ? ratioX : ratioY;
 							ratioY = ratioX;
-							xoffset = (int)((availableImageWidth - availableImageHeight) / 2f);
-							yoffset = - (int)((availableImageWidth - availableImageHeight) / 2f);
-							cropLeft = (int)(ImageUtil.getXAlignFactor(imageElement) * (normalWidth - availableImageHeight / ratioX));
-							cropRight = (int)((1f - ImageUtil.getXAlignFactor(imageElement)) * (normalWidth - availableImageHeight / ratioX));
-							cropTop = (int)(ImageUtil.getYAlignFactor(imageElement) * (normalHeight - availableImageWidth / ratioY));
-							cropBottom = (int)((1f - ImageUtil.getYAlignFactor(imageElement)) * (normalHeight - availableImageWidth / ratioY));
+							xoffset = (availableImageWidth - availableImageHeight) / 2d;
+							yoffset = - (availableImageWidth - availableImageHeight) / 2d;
+							cropLeft = ImageUtil.getXAlignFactor(imageElement) * (normalWidth - availableImageHeight / ratioX);
+							cropRight = (1f - ImageUtil.getXAlignFactor(imageElement)) * (normalWidth - availableImageHeight / ratioX);
+							cropTop = ImageUtil.getYAlignFactor(imageElement) * (normalHeight - availableImageWidth / ratioY);
+							cropBottom = (1f - ImageUtil.getYAlignFactor(imageElement)) * (normalHeight - availableImageWidth / ratioY);
 							angle = Math.PI / 2;
 							break;
 						case RIGHT:
@@ -1226,12 +1226,12 @@ public class JROdtExporter extends JRAbstractExporter<OdtReportConfiguration, Od
 							ratioY = availableImageHeight / normalWidth;
 							ratioX = ratioX < ratioY ? ratioX : ratioY;
 							ratioY = ratioX;
-							xoffset = (int)((availableImageWidth - availableImageHeight) / 2f);
-							yoffset = - (int)((availableImageWidth - availableImageHeight) / 2f);
-							cropLeft = (int)(ImageUtil.getXAlignFactor(imageElement) * (normalWidth - availableImageHeight / ratioX));
-							cropRight = (int)((1f - ImageUtil.getXAlignFactor(imageElement)) * (normalWidth - availableImageHeight / ratioX));
-							cropTop = (int)(ImageUtil.getYAlignFactor(imageElement) * (normalHeight - availableImageWidth / ratioY));
-							cropBottom = (int)((1f - ImageUtil.getYAlignFactor(imageElement)) * (normalHeight - availableImageWidth / ratioY));
+							xoffset = (availableImageWidth - availableImageHeight) / 2d;
+							yoffset = - (availableImageWidth - availableImageHeight) / 2d;
+							cropLeft = ImageUtil.getXAlignFactor(imageElement) * (normalWidth - availableImageHeight / ratioX);
+							cropRight = (1f - ImageUtil.getXAlignFactor(imageElement)) * (normalWidth - availableImageHeight / ratioX);
+							cropTop = ImageUtil.getYAlignFactor(imageElement) * (normalHeight - availableImageWidth / ratioY);
+							cropBottom = (1f - ImageUtil.getYAlignFactor(imageElement)) * (normalHeight - availableImageWidth / ratioY);
 							angle = - Math.PI / 2;
 							break;
 						case UPSIDE_DOWN:
@@ -1243,10 +1243,10 @@ public class JROdtExporter extends JRAbstractExporter<OdtReportConfiguration, Od
 							ratioY = ratioX;
 							xoffset = 0;
 							yoffset = 0;
-							cropLeft = (int)(ImageUtil.getXAlignFactor(imageElement) * (normalWidth - availableImageWidth / ratioX));
-							cropRight = (int)((1f - ImageUtil.getXAlignFactor(imageElement)) * (normalWidth - availableImageWidth / ratioX));
-							cropTop = (int)(ImageUtil.getYAlignFactor(imageElement) * (normalHeight - availableImageHeight / ratioY));
-							cropBottom = (int)((1f - ImageUtil.getYAlignFactor(imageElement)) * (normalHeight - availableImageHeight / ratioY));
+							cropLeft = ImageUtil.getXAlignFactor(imageElement) * (normalWidth - availableImageWidth / ratioX);
+							cropRight = (1f - ImageUtil.getXAlignFactor(imageElement)) * (normalWidth - availableImageWidth / ratioX);
+							cropTop = ImageUtil.getYAlignFactor(imageElement) * (normalHeight - availableImageHeight / ratioY);
+							cropBottom = (1f - ImageUtil.getYAlignFactor(imageElement)) * (normalHeight - availableImageHeight / ratioY);
 							angle = Math.PI;
 							break;
 						case NONE:
@@ -1259,10 +1259,10 @@ public class JROdtExporter extends JRAbstractExporter<OdtReportConfiguration, Od
 							ratioY = ratioX;
 							xoffset = 0;
 							yoffset = 0;
-							cropLeft = (int)(ImageUtil.getXAlignFactor(imageElement) * (normalWidth - availableImageWidth / ratioX));
-							cropRight = (int)((1f - ImageUtil.getXAlignFactor(imageElement)) * (normalWidth - availableImageWidth / ratioX));
-							cropTop = (int)(ImageUtil.getYAlignFactor(imageElement) * (normalHeight - availableImageHeight / ratioY));
-							cropBottom = (int)((1f - ImageUtil.getYAlignFactor(imageElement)) * (normalHeight - availableImageHeight / ratioY));
+							cropLeft = ImageUtil.getXAlignFactor(imageElement) * (normalWidth - availableImageWidth / ratioX);
+							cropRight = (1f - ImageUtil.getXAlignFactor(imageElement)) * (normalWidth - availableImageWidth / ratioX);
+							cropTop = ImageUtil.getYAlignFactor(imageElement) * (normalHeight - availableImageHeight / ratioY);
+							cropBottom = (1f - ImageUtil.getYAlignFactor(imageElement)) * (normalHeight - availableImageHeight / ratioY);
 							angle = 0;
 							break;
 					}
@@ -1276,7 +1276,7 @@ public class JROdtExporter extends JRAbstractExporter<OdtReportConfiguration, Od
 			}
 
 
-			Pair<String, Dimension> imagePath = 
+			Pair<String, Dimension2D> imagePath = 
 				documentBuilder.getImagePath(
 					renderer, 
 					new Dimension(imageWidth, imageHeight),
@@ -1286,13 +1286,14 @@ public class JROdtExporter extends JRAbstractExporter<OdtReportConfiguration, Od
 					imageRenderersCache
 					);
 
-			// the crops are in report pixels, while fo:clip is measured against the image data; a raster written as loaded
-			// has one pixel per report pixel, but a rendered one has image DPI / report DPI, rounded down to whole pixels
-			Dimension pixelSize = imagePath.second();
-			if (pixelSize != null)
+			// the crops are in report pixels, while fo:clip is measured against the image data as viewers size it; a raster
+			// written as loaded has one pixel per report pixel, but a rendered one has image DPI / report DPI, rounded down
+			// to whole pixels, and viewers size a raster by the resolution its data states, if any
+			Dimension2D dataSize = imagePath.second();
+			if (dataSize != null)
 			{
-				double scaleX = pixelSize.getWidth() / normalWidth;
-				double scaleY = pixelSize.getHeight() / normalHeight;
+				double scaleX = dataSize.getWidth() / normalWidth;
+				double scaleY = dataSize.getHeight() / normalHeight;
 				cropLeft *= scaleX;
 				cropRight *= scaleX;
 				cropTop *= scaleY;
@@ -1325,8 +1326,8 @@ public class JROdtExporter extends JRAbstractExporter<OdtReportConfiguration, Od
 		protected final int frameHeight;
 		protected final int imageWidth;
 		protected final int imageHeight;
-		protected final int xoffset;
-		protected final int yoffset;
+		protected final double xoffset;
+		protected final double yoffset;
 		protected final double cropTop;
 		protected final double cropLeft;
 		protected final double cropBottom;
@@ -1339,8 +1340,8 @@ public class JROdtExporter extends JRAbstractExporter<OdtReportConfiguration, Od
 			int frameHeight,
 			int imageWidth,
 			int imageHeight,
-			int xoffset,
-			int yoffset,
+			double xoffset,
+			double yoffset,
 			double cropTop,
 			double cropLeft,
 			double cropBottom,

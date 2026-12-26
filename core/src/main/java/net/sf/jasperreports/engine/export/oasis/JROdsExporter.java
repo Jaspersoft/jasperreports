@@ -851,10 +851,10 @@ public class JROdsExporter extends JRXlsAbstractExporter<OdsReportConfiguration,
 							ratioY = ratioX;
 							xoffset = 0;
 							yoffset = availableImageHeight;
-							cropLeft = (int)(ImageUtil.getXAlignFactor(imageElement) * (normalWidth - availableImageHeight / ratioX));
-							cropRight = (int)((1f - ImageUtil.getXAlignFactor(imageElement)) * (normalWidth - availableImageHeight / ratioX));
-							cropTop = (int)(ImageUtil.getYAlignFactor(imageElement) * (normalHeight - availableImageWidth / ratioY));
-							cropBottom = (int)((1f - ImageUtil.getYAlignFactor(imageElement)) * (normalHeight - availableImageWidth / ratioY));
+							cropLeft = ImageUtil.getXAlignFactor(imageElement) * (normalWidth - availableImageHeight / ratioX);
+							cropRight = (1f - ImageUtil.getXAlignFactor(imageElement)) * (normalWidth - availableImageHeight / ratioX);
+							cropTop = ImageUtil.getYAlignFactor(imageElement) * (normalHeight - availableImageWidth / ratioY);
+							cropBottom = (1f - ImageUtil.getYAlignFactor(imageElement)) * (normalHeight - availableImageWidth / ratioY);
 							angle = Math.PI / 2;
 							break;
 						case RIGHT:
@@ -871,10 +871,10 @@ public class JROdsExporter extends JRXlsAbstractExporter<OdsReportConfiguration,
 							ratioY = ratioX;
 							xoffset = availableImageWidth;
 							yoffset = 0;
-							cropLeft = (int)(ImageUtil.getXAlignFactor(imageElement) * (normalWidth - availableImageHeight / ratioX));
-							cropRight = (int)((1f - ImageUtil.getXAlignFactor(imageElement)) * (normalWidth - availableImageHeight / ratioX));
-							cropTop = (int)(ImageUtil.getYAlignFactor(imageElement) * (normalHeight - availableImageWidth / ratioY));
-							cropBottom = (int)((1f - ImageUtil.getYAlignFactor(imageElement)) * (normalHeight - availableImageWidth / ratioY));
+							cropLeft = ImageUtil.getXAlignFactor(imageElement) * (normalWidth - availableImageHeight / ratioX);
+							cropRight = (1f - ImageUtil.getXAlignFactor(imageElement)) * (normalWidth - availableImageHeight / ratioX);
+							cropTop = ImageUtil.getYAlignFactor(imageElement) * (normalHeight - availableImageWidth / ratioY);
+							cropBottom = (1f - ImageUtil.getYAlignFactor(imageElement)) * (normalHeight - availableImageWidth / ratioY);
 							angle = - Math.PI / 2;
 							break;
 						case UPSIDE_DOWN:
@@ -886,10 +886,10 @@ public class JROdsExporter extends JRXlsAbstractExporter<OdsReportConfiguration,
 							ratioY = ratioX;
 							xoffset = availableImageWidth;
 							yoffset = availableImageHeight;
-							cropLeft = (int)(ImageUtil.getXAlignFactor(imageElement) * (normalWidth - availableImageWidth / ratioX));
-							cropRight = (int)((1f - ImageUtil.getXAlignFactor(imageElement)) * (normalWidth - availableImageWidth / ratioX));
-							cropTop = (int)(ImageUtil.getYAlignFactor(imageElement) * (normalHeight - availableImageHeight / ratioY));
-							cropBottom = (int)((1f - ImageUtil.getYAlignFactor(imageElement)) * (normalHeight - availableImageHeight / ratioY));
+							cropLeft = ImageUtil.getXAlignFactor(imageElement) * (normalWidth - availableImageWidth / ratioX);
+							cropRight = (1f - ImageUtil.getXAlignFactor(imageElement)) * (normalWidth - availableImageWidth / ratioX);
+							cropTop = ImageUtil.getYAlignFactor(imageElement) * (normalHeight - availableImageHeight / ratioY);
+							cropBottom = (1f - ImageUtil.getYAlignFactor(imageElement)) * (normalHeight - availableImageHeight / ratioY);
 							angle = Math.PI;
 							break;
 						case NONE:
@@ -902,10 +902,10 @@ public class JROdsExporter extends JRXlsAbstractExporter<OdsReportConfiguration,
 							ratioY = ratioX;
 							xoffset = 0;
 							yoffset = 0;
-							cropLeft = (int)(ImageUtil.getXAlignFactor(imageElement) * (normalWidth - availableImageWidth / ratioX));
-							cropRight = (int)((1f - ImageUtil.getXAlignFactor(imageElement)) * (normalWidth - availableImageWidth / ratioX));
-							cropTop = (int)(ImageUtil.getYAlignFactor(imageElement) * (normalHeight - availableImageHeight / ratioY));
-							cropBottom = (int)((1f - ImageUtil.getYAlignFactor(imageElement)) * (normalHeight - availableImageHeight / ratioY));
+							cropLeft = ImageUtil.getXAlignFactor(imageElement) * (normalWidth - availableImageWidth / ratioX);
+							cropRight = (1f - ImageUtil.getXAlignFactor(imageElement)) * (normalWidth - availableImageWidth / ratioX);
+							cropTop = ImageUtil.getYAlignFactor(imageElement) * (normalHeight - availableImageHeight / ratioY);
+							cropBottom = (1f - ImageUtil.getYAlignFactor(imageElement)) * (normalHeight - availableImageHeight / ratioY);
 							angle = 0;
 							break;
 					}
@@ -919,7 +919,7 @@ public class JROdsExporter extends JRXlsAbstractExporter<OdsReportConfiguration,
 			}
 
 
-			Pair<String, Dimension> imagePath = 
+			Pair<String, Dimension2D> imagePath = 
 				documentBuilder.getImagePath(
 					renderer, 
 					new Dimension(imageWidth, imageHeight),
@@ -929,13 +929,14 @@ public class JROdsExporter extends JRXlsAbstractExporter<OdsReportConfiguration,
 					imageRenderersCache
 					);
 
-			// the crops are in report pixels, while fo:clip is measured against the image data; a raster written as loaded
-			// has one pixel per report pixel, but a rendered one has image DPI / report DPI, rounded down to whole pixels
-			Dimension pixelSize = imagePath.second();
-			if (pixelSize != null)
+			// the crops are in report pixels, while fo:clip is measured against the image data as viewers size it; a raster
+			// written as loaded has one pixel per report pixel, but a rendered one has image DPI / report DPI, rounded down
+			// to whole pixels, and viewers size a raster by the resolution its data states, if any
+			Dimension2D dataSize = imagePath.second();
+			if (dataSize != null)
 			{
-				double scaleX = pixelSize.getWidth() / normalWidth;
-				double scaleY = pixelSize.getHeight() / normalHeight;
+				double scaleX = dataSize.getWidth() / normalWidth;
+				double scaleY = dataSize.getHeight() / normalHeight;
 				cropLeft *= scaleX;
 				cropRight *= scaleX;
 				cropTop *= scaleY;

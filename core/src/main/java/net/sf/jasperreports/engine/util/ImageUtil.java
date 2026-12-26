@@ -23,15 +23,18 @@
  */
 package net.sf.jasperreports.engine.util;
 
-import java.awt.Dimension;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Iterator;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
+import javax.imageio.metadata.IIOMetadata;
+import javax.imageio.metadata.IIOMetadataFormatImpl;
 import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.MemoryCacheImageInputStream;
+
+import org.w3c.dom.Node;
 
 import net.sf.jasperreports.engine.JRImageAlignment;
 import net.sf.jasperreports.engine.JRPrintImage;
@@ -137,10 +140,10 @@ public final class ImageUtil
 	}
 
 	/**
-	 * Returns the pixel size of the image in the data, read from its header without decoding the pixels,
-	 * or null when no installed image reader can read the data.
+	 * Returns the pixel size of the image in the data and the resolution the data states, read from its header
+	 * and metadata without decoding the pixels, or null when no installed image reader can read the data.
 	 */
-	public static Dimension getPixelSize(byte[] data)
+	public static ImageInfo getImageInfo(byte[] data)
 	{
 		// ImageIO.createImageInputStream would cache the stream in a temporary file, which costs far more than reading the header
 		try (ImageInputStream input = new MemoryCacheImageInputStream(new ByteArrayInputStream(data)))
@@ -151,8 +154,11 @@ public final class ImageUtil
 				ImageReader reader = readers.next();
 				try
 				{
-					reader.setInput(input, true, true);
-					return new Dimension(reader.getWidth(0), reader.getHeight(0));
+					reader.setInput(input, true, false);
+					int width = reader.getWidth(0);
+					int height = reader.getHeight(0);
+					double[] resolution = getResolution(reader);
+					return new ImageInfo(width, height, resolution[0], resolution[1]);
 				}
 				finally
 				{
@@ -165,6 +171,63 @@ public final class ImageUtil
 			//nothing to do
 		}
 		return null;
+	}
+
+	/**
+	 * Returns the horizontal and vertical resolution, in pixels per inch, that the image metadata states, with 0 for
+	 * an axis it states none for, such as a PNG pHYs chunk or a JPEG JFIF segment that only gives the aspect ratio.
+	 */
+	private static double[] getResolution(ImageReader reader)
+	{
+		double[] resolution = new double[2];
+		IIOMetadata metadata;
+		try
+		{
+			metadata = reader.getImageMetadata(0);
+		}
+		catch (IOException e)
+		{
+			// unreadable metadata is not a reason to lose the pixel size, which was read before it
+			return resolution;
+		}
+		if (metadata == null || !metadata.isStandardMetadataFormatSupported())
+		{
+			return resolution;
+		}
+
+		Node root = metadata.getAsTree(IIOMetadataFormatImpl.standardMetadataFormatName);
+		for (Node dimension = root.getFirstChild(); dimension != null; dimension = dimension.getNextSibling())
+		{
+			if ("Dimension".equals(dimension.getNodeName()))
+			{
+				for (Node node = dimension.getFirstChild(); node != null; node = node.getNextSibling())
+				{
+					// the pixel size is in millimetres; the JDK's BMP reader names the nodes HorizontalPhysicalPixelSpacing
+					// and VerticalPhysicalPixelSpacing instead of HorizontalPixelSize and VerticalPixelSize
+					switch (node.getNodeName())
+					{
+						case "HorizontalPixelSize" :
+						case "HorizontalPhysicalPixelSpacing" :
+							resolution[0] = getResolution(node);
+							break;
+						case "VerticalPixelSize" :
+						case "VerticalPhysicalPixelSpacing" :
+							resolution[1] = getResolution(node);
+							break;
+						default :
+							break;
+					}
+				}
+			}
+		}
+		return resolution;
+	}
+
+	private static double getResolution(Node pixelSizeNode)
+	{
+		Node value = pixelSizeNode.getAttributes().getNamedItem("value");
+		double millimetres = value == null ? 0 : Double.parseDouble(value.getNodeValue());
+		return millimetres > 0 ? 25.4 / millimetres : 0;
 	}
 
 	/**
@@ -475,7 +538,28 @@ public final class ImageUtil
 	
 
 	/**
-	 * 
+	 * The pixel size of an image and the resolution its data states, in pixels per inch, or 0 for an axis
+	 * it states none for.
+	 */
+	public static class ImageInfo
+	{
+		public final int width;
+		public final int height;
+		public final double horizontalDpi;
+		public final double verticalDpi;
+
+		public ImageInfo(int width, int height, double horizontalDpi, double verticalDpi)
+		{
+			this.width = width;
+			this.height = height;
+			this.horizontalDpi = horizontalDpi;
+			this.verticalDpi = verticalDpi;
+		}
+	}
+
+
+	/**
+	 *
 	 */
 	public static class Insets
 	{

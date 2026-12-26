@@ -33,6 +33,7 @@ package net.sf.jasperreports.engine.export.oasis;
 
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.geom.Dimension2D;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -52,6 +53,7 @@ import net.sf.jasperreports.engine.util.ImageUtil;
 import net.sf.jasperreports.engine.util.JRStyledText;
 import net.sf.jasperreports.engine.util.JRTypeSniffer;
 import net.sf.jasperreports.engine.util.Pair;
+import net.sf.jasperreports.engine.util.SimpleDimension2D;
 import net.sf.jasperreports.renderers.DataRenderable;
 import net.sf.jasperreports.renderers.Renderable;
 import net.sf.jasperreports.renderers.RenderersCache;
@@ -76,7 +78,7 @@ public abstract class DocumentBuilder
 	/**
 	 *
 	 */
-	protected final Map<String, Pair<String, Dimension>> rendererToImagePathMap = new HashMap<>();
+	protected final Map<String, Pair<String, Dimension2D>> rendererToImagePathMap = new HashMap<>();
 	protected final RenderersCache renderersCache = new RenderersCache(getJasperReportsContext());
 	protected final OasisZip oasisZip;
 	
@@ -204,9 +206,10 @@ public abstract class DocumentBuilder
 
 	/**
 	 * Writes the image to the package, unless already written, and returns its path in the package
-	 * and the pixel size of the image data written; the pixel size is null when it cannot be read.
+	 * and the size viewers give the image data written, in pixels at {@link GraphicStyle#IMAGE_DATA_DPI}:
+	 * its pixel size, scaled by the resolution the data states, if any. The size is null when it cannot be read.
 	 */
-	protected Pair<String, Dimension> getImagePath(
+	protected Pair<String, Dimension2D> getImagePath(
 		Renderable renderer, 
 		Dimension dimension, 
 		Color backcolor, 
@@ -215,7 +218,7 @@ public abstract class DocumentBuilder
 		RenderersCache imageRenderersCache
 		) throws JRException
 	{
-		Pair<String, Dimension> imagePath = null;
+		Pair<String, Dimension2D> imagePath = null;
 		
 //		if (isLazy)  // honouring lazy images in ods/odt is unlike any other export except html and xml
 //		{
@@ -261,7 +264,7 @@ public abstract class DocumentBuilder
 					);
 
 				String imageName = DocumentBuilder.getImageName(imageIndex);
-				imagePath = new Pair<>("Pictures/" + imageName, ImageUtil.getPixelSize(data));
+				imagePath = new Pair<>("Pictures/" + imageName, getImageDataSize(data));
 
 				if (imageRenderer == renderer)
 				{
@@ -272,6 +275,26 @@ public abstract class DocumentBuilder
 //		}
 
 		return imagePath;
+	}
+
+	/**
+	 * Viewers size image data at the resolution it states, and at {@link GraphicStyle#IMAGE_DATA_DPI} along an axis
+	 * it states none for; the size is in pixels at that default resolution, so it is the pixel size for data without one.
+	 */
+	private static Dimension2D getImageDataSize(byte[] data)
+	{
+		ImageUtil.ImageInfo imageInfo = ImageUtil.getImageInfo(data);
+		if (imageInfo == null)
+		{
+			return null;
+		}
+		double horizontalDpi = imageInfo.horizontalDpi > 0 ? imageInfo.horizontalDpi : GraphicStyle.IMAGE_DATA_DPI;
+		double verticalDpi = imageInfo.verticalDpi > 0 ? imageInfo.verticalDpi : GraphicStyle.IMAGE_DATA_DPI;
+		return
+			new SimpleDimension2D(
+				imageInfo.width * GraphicStyle.IMAGE_DATA_DPI / horizontalDpi,
+				imageInfo.height * GraphicStyle.IMAGE_DATA_DPI / verticalDpi
+				);
 	}
 
 	/**

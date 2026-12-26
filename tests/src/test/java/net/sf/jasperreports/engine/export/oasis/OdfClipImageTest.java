@@ -36,12 +36,20 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
+import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageTypeSpecifier;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.metadata.IIOMetadata;
+import javax.imageio.metadata.IIOMetadataNode;
+import javax.imageio.stream.ImageOutputStream;
 
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
@@ -64,6 +72,7 @@ import net.sf.jasperreports.renderers.AbstractRenderToImageAwareRenderer;
 import net.sf.jasperreports.renderers.DimensionRenderable;
 import net.sf.jasperreports.renderers.Graphics2DRenderable;
 import net.sf.jasperreports.renderers.Renderable;
+import net.sf.jasperreports.renderers.SimpleDataRenderer;
 
 /**
  * Tests that CLIP and RETAIN_SHAPE images exported to ODT and ODS are shown at the same size and position
@@ -76,6 +85,9 @@ import net.sf.jasperreports.renderers.Renderable;
  * <p>
  * Every image is 120 x 80 with 4 padding, so its frame is 112 x 72, or 72 x 112 for a quarter turn,
  * and its natural size is the fractional 50.6 x 30.3, so that rounding shows.
+ * <p>
+ * Rasters that state their resolution are written as loaded, and viewers size them by that resolution;
+ * they are tested in 121 x 80 images, whose 113 x 72 frames make a quarter turn's centering offset fractional.
  */
 public class OdfClipImageTest
 {
@@ -86,6 +98,12 @@ public class OdfClipImageTest
 	private static final int BOX_HEIGHT = 80;
 	private static final int PADDING = 4;
 
+	// a raster that states its resolution, and the image width that makes its frame sides differ by an odd number
+	private static final int RASTER_WIDTH = 151;
+	private static final int RASTER_HEIGHT = 93;
+	private static final int RASTER_DPI = 288;
+	private static final int ODD_BOX_WIDTH = 121;
+
 	// the resolution at which viewers size the rasters, which carry none
 	private static final double IMAGE_DATA_DPI = 96;
 	// the report DPI, which is the default
@@ -94,6 +112,9 @@ public class OdfClipImageTest
 	// in report pixels; lengths are written in inches with 4 decimals, about 0.01 report pixels,
 	// which the crops can magnify a few times
 	private static final double TOLERANCE = 0.05;
+	// a raster that states RASTER_DPI is shown RASTER_DPI / IMAGE_DATA_DPI times larger than one that states none,
+	// and so are the rounding errors of its fo:clip
+	private static final double RASTER_TOLERANCE = TOLERANCE * RASTER_DPI / IMAGE_DATA_DPI;
 
 	private static final RotationEnum[] ROTATIONS = {RotationEnum.NONE, RotationEnum.LEFT, RotationEnum.RIGHT, RotationEnum.UPSIDE_DOWN};
 	private static final HorizontalImageAlignEnum[] H_ALIGNS = {HorizontalImageAlignEnum.LEFT, HorizontalImageAlignEnum.CENTER, HorizontalImageAlignEnum.RIGHT};
@@ -102,6 +123,9 @@ public class OdfClipImageTest
 	// the frame that carries the image and its graphic style, the one with the fo:clip
 	private static final Pattern IMAGE_FRAME = Pattern.compile(
 		"<draw:frame [^>]*draw:style-name=\"(G\\d+)\"[^>]*svg:width=\"([-\\d.]+)in\" svg:height=\"([-\\d.]+)in\"[^>]*>\\s*<draw:image\\s+xlink:href=\"([^\"]+)\"");
+	// the ODT image frame's position in the frame around it, which centers a quarter turned image
+	private static final Pattern ODT_IMAGE_FRAME_POSITION = Pattern.compile(
+		"<draw:frame [^>]*draw:style-name=\"G\\d+\" svg:x=\"([-\\d.]+)in\" svg:y=\"([-\\d.]+)in\"");
 	private static final Pattern GRAPHIC_STYLE = Pattern.compile(
 		"<style:style style:name=\"(G\\d+)\"[^>]*>\\s*<style:graphic-properties[^>]*fo:clip=\"rect\\(([^)]*)\\)\"");
 
@@ -160,8 +184,8 @@ public class OdfClipImageTest
 	@Test(dataProvider = "formats")
 	public void sameAtAnyImageDpi(String format, ScaleImageEnum scaleImage) throws Exception
 	{
-		List<ShownImage> at72 = shownImages(export(format, scaleImage, 72));
-		List<ShownImage> at300 = shownImages(export(format, scaleImage, 300));
+		List<ShownImage> at72 = shownImages(export(format, scaleImage, 72, FractionalSizeRenderer::new, BOX_WIDTH), IMAGE_DATA_DPI);
+		List<ShownImage> at300 = shownImages(export(format, scaleImage, 300, FractionalSizeRenderer::new, BOX_WIDTH), IMAGE_DATA_DPI);
 
 		int count = ROTATIONS.length * H_ALIGNS.length * V_ALIGNS.length;
 		Assert.assertEquals(at72.size(), count, "images at 72 dpi");
@@ -174,20 +198,20 @@ public class OdfClipImageTest
 			ShownImage b = at300.get(i);
 			String label = "image " + i;
 
-			check(errors, label + " left at 300 dpi", b.left, a.left);
-			check(errors, label + " top at 300 dpi", b.top, a.top);
-			check(errors, label + " width at 300 dpi", b.width, a.width);
-			check(errors, label + " height at 300 dpi", b.height, a.height);
+			check(errors, label + " left at 300 dpi", b.left, a.left, TOLERANCE);
+			check(errors, label + " top at 300 dpi", b.top, a.top, TOLERANCE);
+			check(errors, label + " width at 300 dpi", b.width, a.width, TOLERANCE);
+			check(errors, label + " height at 300 dpi", b.height, a.height, TOLERANCE);
 
 			if (scaleImage == ScaleImageEnum.CLIP)
 			{
 				for (ShownImage shown : new ShownImage[] {a, b})
 				{
 					String dpi = shown == a ? " at 72 dpi" : " at 300 dpi";
-					check(errors, label + " width" + dpi, shown.width, NATURAL_WIDTH);
-					check(errors, label + " height" + dpi, shown.height, NATURAL_HEIGHT);
-					checkAligned(errors, label + " left" + dpi, shown.left, shown.frameWidth - NATURAL_WIDTH);
-					checkAligned(errors, label + " top" + dpi, shown.top, shown.frameHeight - NATURAL_HEIGHT);
+					check(errors, label + " width" + dpi, shown.width, NATURAL_WIDTH, TOLERANCE);
+					check(errors, label + " height" + dpi, shown.height, NATURAL_HEIGHT, TOLERANCE);
+					checkAligned(errors, label + " left" + dpi, shown.left, shown.frameWidth - NATURAL_WIDTH, TOLERANCE);
+					checkAligned(errors, label + " top" + dpi, shown.top, shown.frameHeight - NATURAL_HEIGHT, TOLERANCE);
 				}
 			}
 		}
@@ -196,11 +220,130 @@ public class OdfClipImageTest
 			+ ":\n" + String.join("\n", errors));
 	}
 
-	private Map<String, byte[]> export(String format, ScaleImageEnum scaleImage, int imageDpi) throws JRException
+	@DataProvider
+	public Object[][] rastersWithResolution()
+	{
+		List<Object[]> cases = new ArrayList<>();
+		for (Object[] formatAndScale : formats())
+		{
+			for (String imageFormat : new String[] {"png", "jpeg"})
+			{
+				cases.add(new Object[] {formatAndScale[0], formatAndScale[1], imageFormat});
+			}
+		}
+		return cases.toArray(new Object[cases.size()][]);
+	}
+
+	/**
+	 * A raster whose data states its resolution, in a PNG pHYs chunk or a JPEG JFIF segment, has its pixel count
+	 * as natural size, and the fo:clip must be measured against its size at its own resolution: a CLIP image is shown
+	 * at its natural size and a RETAIN_SHAPE image fitted to its frame, at one of the positions its alignment can give.
+	 * In ODT, a quarter turned image must also stay centered when the frame sides differ by an odd number.
+	 */
+	@Test(dataProvider = "rastersWithResolution")
+	public void rasterWithResolution(String format, ScaleImageEnum scaleImage, String imageFormat) throws Exception
+	{
+		byte[] data = raster(imageFormat);
+		Map<String, byte[]> files = export(format, scaleImage, 72, () -> SimpleDataRenderer.getInstance(data), ODD_BOX_WIDTH);
+		List<ShownImage> shownImages = shownImages(files, RASTER_DPI);
+
+		int count = ROTATIONS.length * H_ALIGNS.length * V_ALIGNS.length;
+		Assert.assertEquals(shownImages.size(), count, "images");
+
+		List<String> errors = new ArrayList<>();
+		for (int i = 0; i < count; i++)
+		{
+			ShownImage shown = shownImages.get(i);
+			String label = "image " + i;
+
+			double ratio =
+				scaleImage == ScaleImageEnum.CLIP
+				? 1
+				: Math.min(shown.frameWidth / RASTER_WIDTH, shown.frameHeight / RASTER_HEIGHT);
+			check(errors, label + " width", shown.width, RASTER_WIDTH * ratio, RASTER_TOLERANCE);
+			check(errors, label + " height", shown.height, RASTER_HEIGHT * ratio, RASTER_TOLERANCE);
+			checkAligned(errors, label + " left", shown.left, shown.frameWidth - RASTER_WIDTH * ratio, RASTER_TOLERANCE);
+			checkAligned(errors, label + " top", shown.top, shown.frameHeight - RASTER_HEIGHT * ratio, RASTER_TOLERANCE);
+		}
+
+		if ("odt".equals(format))
+		{
+			String content = new String(files.get("content.xml"), StandardCharsets.UTF_8);
+			Matcher position = ODT_IMAGE_FRAME_POSITION.matcher(content);
+			double frameWidth = ODD_BOX_WIDTH - 2 * PADDING;
+			double frameHeight = BOX_HEIGHT - 2 * PADDING;
+			for (int i = 0; i < count; i++)
+			{
+				Assert.assertTrue(position.find(), "no position for image " + i);
+				RotationEnum rotation = ROTATIONS[i / (H_ALIGNS.length * V_ALIGNS.length)];
+				boolean quarterTurn = rotation == RotationEnum.LEFT || rotation == RotationEnum.RIGHT;
+				double offset = quarterTurn ? (frameWidth - frameHeight) / 2 : 0;
+				check(errors, "image " + i + " x", Double.parseDouble(position.group(1)) * REPORT_DPI, offset, TOLERANCE);
+				check(errors, "image " + i + " y", Double.parseDouble(position.group(2)) * REPORT_DPI, - offset, TOLERANCE);
+			}
+		}
+
+		Assert.assertTrue(errors.isEmpty(), errors.size() + " wrong values in " + format + " " + scaleImage.getName()
+			+ " " + imageFormat + ":\n" + String.join("\n", errors));
+	}
+
+	/**
+	 * A RASTER_WIDTH x RASTER_HEIGHT raster whose data states RASTER_DPI.
+	 */
+	private static byte[] raster(String imageFormat) throws IOException
+	{
+		BufferedImage image = new BufferedImage(RASTER_WIDTH, RASTER_HEIGHT, BufferedImage.TYPE_INT_RGB);
+		Graphics2D grx = image.createGraphics();
+		new FractionalSizeRenderer().render(null, grx, new Rectangle2D.Double(0, 0, RASTER_WIDTH, RASTER_HEIGHT));
+		grx.dispose();
+
+		ImageWriter writer = ImageIO.getImageWritersByFormatName(imageFormat).next();
+		ImageWriteParam param = writer.getDefaultWriteParam();
+		IIOMetadata metadata = writer.getDefaultImageMetadata(ImageTypeSpecifier.createFromRenderedImage(image), param);
+		String formatName = metadata.getNativeMetadataFormatName();
+		IIOMetadataNode root = (IIOMetadataNode)metadata.getAsTree(formatName);
+		if ("png".equals(imageFormat))
+		{
+			String pixelsPerMetre = String.valueOf(Math.round(RASTER_DPI / 0.0254));
+			IIOMetadataNode pHYs = new IIOMetadataNode("pHYs");
+			pHYs.setAttribute("pixelsPerUnitXAxis", pixelsPerMetre);
+			pHYs.setAttribute("pixelsPerUnitYAxis", pixelsPerMetre);
+			pHYs.setAttribute("unitSpecifier", "meter");
+			root.appendChild(pHYs);
+		}
+		else
+		{
+			IIOMetadataNode jfif = (IIOMetadataNode)root.getElementsByTagName("app0JFIF").item(0);
+			jfif.setAttribute("resUnits", "1");
+			jfif.setAttribute("Xdensity", String.valueOf(RASTER_DPI));
+			jfif.setAttribute("Ydensity", String.valueOf(RASTER_DPI));
+		}
+		metadata.setFromTree(formatName, root);
+
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		try (ImageOutputStream imageOut = ImageIO.createImageOutputStream(out))
+		{
+			writer.setOutput(imageOut);
+			writer.write(null, new IIOImage(image, null, metadata), param);
+		}
+		finally
+		{
+			writer.dispose();
+		}
+		return out.toByteArray();
+	}
+
+	private Map<String, byte[]> export(
+		String format,
+		ScaleImageEnum scaleImage,
+		int imageDpi,
+		Supplier<Renderable> renderers,
+		int boxWidth
+		) throws JRException
 	{
 		JasperPrint print = new JasperPrint();
 		print.setName("OdfClipImage");
-		print.setPageWidth(H_ALIGNS.length * V_ALIGNS.length * (BOX_WIDTH + 10));
+		print.setPageWidth(H_ALIGNS.length * V_ALIGNS.length * (boxWidth + 10));
 		print.setPageHeight(ROTATIONS.length * (BOX_HEIGHT + 10));
 
 		JRBasePrintPage page = new JRBasePrintPage();
@@ -209,16 +352,16 @@ public class OdfClipImageTest
 			for (int c = 0; c < H_ALIGNS.length * V_ALIGNS.length; c++)
 			{
 				JRBasePrintImage image = new JRBasePrintImage(print.getDefaultStyleProvider());
-				image.setX(c * (BOX_WIDTH + 10));
+				image.setX(c * (boxWidth + 10));
 				image.setY(r * (BOX_HEIGHT + 10));
-				image.setWidth(BOX_WIDTH);
+				image.setWidth(boxWidth);
 				image.setHeight(BOX_HEIGHT);
 				image.getLineBox().setPadding(PADDING);
 				image.setScaleImage(scaleImage);
 				image.setRotation(ROTATIONS[r]);
 				image.setHorizontalImageAlign(H_ALIGNS[c / V_ALIGNS.length]);
 				image.setVerticalImageAlign(V_ALIGNS[c % V_ALIGNS.length]);
-				image.setRenderer(new FractionalSizeRenderer());
+				image.setRenderer(renderers.get());
 				page.addElement(image);
 			}
 		}
@@ -249,7 +392,7 @@ public class OdfClipImageTest
 	/**
 	 * The images in document order, which is the same at any image DPI.
 	 */
-	private static List<ShownImage> shownImages(Map<String, byte[]> files) throws IOException
+	private static List<ShownImage> shownImages(Map<String, byte[]> files, double imageDataDpi) throws IOException
 	{
 		String content = new String(files.get("content.xml"), StandardCharsets.UTF_8);
 
@@ -286,8 +429,8 @@ public class OdfClipImageTest
 			// all in inches: the frame, the raster at the viewer's resolution, and the fo:clip insets (top, right, bottom, left)
 			double frameWidth = Double.parseDouble(frame.group(2));
 			double frameHeight = Double.parseDouble(frame.group(3));
-			double rasterWidth = raster.getWidth() / IMAGE_DATA_DPI;
-			double rasterHeight = raster.getHeight() / IMAGE_DATA_DPI;
+			double rasterWidth = raster.getWidth() / imageDataDpi;
+			double rasterHeight = raster.getHeight() / imageDataDpi;
 			double scaleX = frameWidth / (rasterWidth - clip[3] - clip[1]);
 			double scaleY = frameHeight / (rasterHeight - clip[0] - clip[2]);
 
@@ -331,11 +474,11 @@ public class OdfClipImageTest
 	/**
 	 * Checks that an offset is one of the three an alignment gives: none, half the leftover space, or all of it.
 	 */
-	private static void checkAligned(List<String> errors, String what, double actual, double leftover)
+	private static void checkAligned(List<String> errors, String what, double actual, double leftover, double tolerance)
 	{
 		for (double factor : new double[] {0, 0.5, 1})
 		{
-			if (Math.abs(actual - factor * leftover) <= TOLERANCE)
+			if (Math.abs(actual - factor * leftover) <= tolerance)
 			{
 				return;
 			}
@@ -343,9 +486,9 @@ public class OdfClipImageTest
 		errors.add(String.format("%s: %.2f, expected 0, %.2f or %.2f", what, actual, leftover / 2, leftover));
 	}
 
-	private static void check(List<String> errors, String what, double actual, double expected)
+	private static void check(List<String> errors, String what, double actual, double expected, double tolerance)
 	{
-		if (Math.abs(actual - expected) > TOLERANCE)
+		if (Math.abs(actual - expected) > tolerance)
 		{
 			errors.add(String.format("%s: %.2f, expected %.2f", what, actual, expected));
 		}

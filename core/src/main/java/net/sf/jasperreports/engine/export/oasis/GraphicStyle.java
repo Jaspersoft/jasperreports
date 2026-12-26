@@ -38,9 +38,9 @@ public class GraphicStyle extends Style
 {
 	/**
 	 * The resolution at which viewers size an image whose data does not state one, such as the PNGs
-	 * the exporters render; fo:clip lengths are measured against the image's size at that resolution.
+	 * the exporters render; fo:clip lengths are measured against the image's size as viewers give it.
 	 */
-	private static final int IMAGE_DATA_DPI = 96;
+	static final int IMAGE_DATA_DPI = 96;
 	
 	/**
 	 *
@@ -61,7 +61,8 @@ public class GraphicStyle extends Style
 
 
 	/**
-	 * The crop values are in pixels of the image data, and only apply to images.
+	 * The crop values are in pixels at {@link #IMAGE_DATA_DPI} of the image as viewers size it, which are pixels
+	 * of the image data when the data states no resolution, and only apply to images.
 	 */
 	public GraphicStyle(
 			WriterHelper styleWriter, 
