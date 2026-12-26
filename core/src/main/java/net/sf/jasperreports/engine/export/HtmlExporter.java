@@ -808,7 +808,7 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 		appendElementCellGenericStyle(cell, styleBuffer);
 		appendBackcolorStyle(cell, styleBuffer);
 		appendBorderStyle(cell.getBox(), styleBuffer);
-		appendPaddingStyle(text.getLineBox(), styleBuffer);
+		appendPaddingStyle(text.getLineBox(), cell.getBox(), null, styleBuffer);
 
 		String horizontalAlignment = CSS_TEXT_ALIGN_LEFT;
 		if (textLength > 0)
@@ -1096,7 +1096,7 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 				);
 		}
 
-		appendPaddingStyle(image.getLineBox(), styleBuffer);
+		appendPaddingStyle(image.getLineBox(), addedToStyle ? cell.getBox() : null, addedToStyle ? null : image.getLinePen(), styleBuffer);
 
 		writeStyle(styleBuffer);
 
@@ -2360,7 +2360,7 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 		appendElementCellGenericStyle(cell, styleBuffer);
 		appendBackcolorStyle(cell, styleBuffer);
 		appendBorderStyle(cell.getBox(), styleBuffer);
-		appendPaddingStyle(cell.getBox(), styleBuffer);
+		appendPaddingStyle(cell.getBox(), cell.getBox(), null, styleBuffer);
 		writeStyle(styleBuffer);
 
 		finishStartCell();
@@ -2756,16 +2756,21 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 		return addedToStyle;
 	}
 	
-	protected boolean appendPaddingStyle(JRLineBox box, StringBuilder styleBuffer)
+	/**
+	 * Writes the paddings of the box, less the part of the cell borders that browsers draw inside the cell:
+	 * report paddings are measured from the element's edge, which the border is centered on.
+	 * The borders are those of borderBox, or the borderPen on all sides when there is no borderBox.
+	 */
+	protected boolean appendPaddingStyle(JRLineBox box, JRLineBox borderBox, JRPen borderPen, StringBuilder styleBuffer)
 	{
 		boolean addedToStyle = false;
 		
 		if (box != null)
 		{
-			Integer tp = box.getTopPadding();
-			Integer lp = box.getLeftPadding();
-			Integer bp = box.getBottomPadding();
-			Integer rp = box.getRightPadding();
+			float tp = box.getTopPadding() - getInnerBorderWidth(borderBox == null ? borderPen : borderBox.getTopPen());
+			float lp = box.getLeftPadding() - getInnerBorderWidth(borderBox == null ? borderPen : borderBox.getLeftPen());
+			float bp = box.getBottomPadding() - getInnerBorderWidth(borderBox == null ? borderPen : borderBox.getBottomPen());
+			float rp = box.getRightPadding() - getInnerBorderWidth(borderBox == null ? borderPen : borderBox.getRightPen());
 			
 			// try to compact all paddings into one css property
 			if (tp == lp && tp == bp && tp == rp)
@@ -2779,22 +2784,22 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 			{
 				addedToStyle |= appendPadding(
 						styleBuffer,
-						box.getTopPadding(),
+						tp,
 						"top"
 						);
 				addedToStyle |= appendPadding(
 						styleBuffer,
-						box.getLeftPadding(),
+						lp,
 						"left"
 						);
 				addedToStyle |= appendPadding(
 						styleBuffer,
-						box.getBottomPadding(),
+						bp,
 						"bottom"
 						);
 				addedToStyle |= appendPadding(
 						styleBuffer,
-						box.getRightPadding(),
+						rp,
 						"right"
 						);
 			}
@@ -2803,7 +2808,17 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 		return addedToStyle;
 	}
 	
-	protected boolean appendPadding(StringBuilder sb, Integer padding, String side)
+	/**
+	 * The part of a cell border, in report pixels, that browsers draw inside the cell: half of the border
+	 * when borders collapse, all of it when they are separate, which is the default when no value is set.
+	 */
+	protected float getInnerBorderWidth(JRPen pen)
+	{
+		float borderWidth = pen == null ? 0f : toBorderWidth(pen.getLineWidth());
+		return getCurrentItemConfiguration().getBorderCollapseValue() == HtmlBorderCollapseEnum.COLLAPSE ? borderWidth / 2 : borderWidth;
+	}
+	
+	protected boolean appendPadding(StringBuilder sb, float padding, String side)
 	{
 		boolean addedToStyle = false;
 		

@@ -51,4 +51,15 @@
 		<differenceType>7012</differenceType>
 		<method>void addFillEventListener(java.lang.Class, net.sf.jasperreports.engine.fill.events.ReportEventListener)</method>
 	</difference>
+	<difference>
+		<className>net/sf/jasperreports/engine/export/HtmlExporter</className>
+		<differenceType>7004</differenceType>
+		<method>boolean appendPaddingStyle(net.sf.jasperreports.engine.JRLineBox, java.lang.StringBuilder)</method>
+	</difference>
+	<difference>
+		<className>net/sf/jasperreports/engine/export/HtmlExporter</className>
+		<differenceType>7005</differenceType>
+		<method>boolean appendPadding(java.lang.StringBuilder, java.lang.Integer, java.lang.String)</method>
+		<to>boolean appendPadding(java.lang.StringBuilder, float, java.lang.String)</to>
+	</difference>
 </differences>
