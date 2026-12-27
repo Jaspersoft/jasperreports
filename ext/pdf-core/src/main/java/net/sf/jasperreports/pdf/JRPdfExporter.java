@@ -33,12 +33,14 @@
 package net.sf.jasperreports.pdf;
 
 import java.awt.Color;
+import java.awt.Graphics2D;
 import java.awt.color.ColorSpace;
 import java.awt.color.ICC_ColorSpace;
 import java.awt.color.ICC_Profile;
 import java.awt.font.TextAttribute;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Dimension2D;
+import java.awt.geom.Rectangle2D;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -2227,6 +2229,7 @@ public class JRPdfExporter extends JRAbstractExporter<PdfReportConfiguration, Pd
 			{
 				double renderWidth = 0;
 				double renderHeight = 0;
+				Graphics2DRenderable templateRenderer = renderer;
 				
 				Dimension2D dimension = 
 					renderer instanceof DimensionRenderable 
@@ -2234,12 +2237,15 @@ public class JRPdfExporter extends JRAbstractExporter<PdfReportConfiguration, Pd
 					: null;
 				if (dimension == null)
 				{
-					// renderers draw in the pixels of the report, the same as for every other
-					// Graphics2D consumer; the template is scaled to the available area when placed
-					renderWidth = printImage.getWidth() - leftPadding - rightPadding;
-					renderHeight = printImage.getHeight() - topPadding - bottomPadding;
-					renderWidth = renderWidth < 0 ? 0 : renderWidth;
-					renderHeight = renderHeight < 0 ? 0 : renderHeight;
+					// renderers without a natural size are drawn at the available area; the template is
+					// sized in points, while the renderer draws in the pixels of the report, the same as
+					// for every other Graphics2D consumer, so its drawing is scaled from report pixels to points
+					double pixelsPerPoint = ImageUtil.getNaturalSizeScale(reportDpi);
+					double availableWidth = printImage.getWidth() - leftPadding - rightPadding;
+					double availableHeight = printImage.getHeight() - topPadding - bottomPadding;
+					renderWidth = (availableWidth < 0 ? 0 : availableWidth) / pixelsPerPoint;
+					renderHeight = (availableHeight < 0 ? 0 : availableHeight) / pixelsPerPoint;
+					templateRenderer = new ReportPixelsRenderer(renderer, pixelsPerPoint);
 				}
 				else
 				{
@@ -2249,7 +2255,7 @@ public class JRPdfExporter extends JRAbstractExporter<PdfReportConfiguration, Pd
 				
 				PdfImage image = 
 					pdfProducer.drawImage(
-						printImage, renderer, getCurrentItemConfiguration().isForceSvgShapes(), 
+						printImage, templateRenderer, getCurrentItemConfiguration().isForceSvgShapes(), 
 						renderWidth,  renderHeight 
 						);
 				
@@ -2278,7 +2284,7 @@ public class JRPdfExporter extends JRAbstractExporter<PdfReportConfiguration, Pd
 			{
 				case CLIP :
 				{
-					// the template is already drawn at the natural size
+					// the template is already drawn at the natural size, or at the available area for renderers without one
 					imageProcessorResult = imageClip(imagePair, null);
 					break;
 				}
@@ -2295,6 +2301,45 @@ public class JRPdfExporter extends JRAbstractExporter<PdfReportConfiguration, Pd
 			}
 
 			return imageProcessorResult;
+		}
+	}
+
+	/**
+	 * Draws a renderer that works in report pixels onto a graphics context in points.
+	 */
+	private static class ReportPixelsRenderer implements Graphics2DRenderable
+	{
+		private final Graphics2DRenderable renderer;
+		private final double pixelsPerPoint;
+
+		private ReportPixelsRenderer(Graphics2DRenderable renderer, double pixelsPerPoint)
+		{
+			this.renderer = renderer;
+			this.pixelsPerPoint = pixelsPerPoint;
+		}
+
+		@Override
+		public void render(JasperReportsContext jasperReportsContext, Graphics2D grx, Rectangle2D rectangle) throws JRException
+		{
+			AffineTransform transform = grx.getTransform();
+			try
+			{
+				grx.scale(1 / pixelsPerPoint, 1 / pixelsPerPoint);
+				renderer.render(
+					jasperReportsContext,
+					grx,
+					new Rectangle2D.Double(
+						rectangle.getX() * pixelsPerPoint,
+						rectangle.getY() * pixelsPerPoint,
+						rectangle.getWidth() * pixelsPerPoint,
+						rectangle.getHeight() * pixelsPerPoint
+						)
+					);
+			}
+			finally
+			{
+				grx.setTransform(transform);
+			}
 		}
 	}
 

@@ -61,6 +61,25 @@
 			<scope>test</scope>
 		</dependency>
 		<dependency>
+			<groupId>net.sf.jasperreports</groupId>
+			<artifactId>jasperreports-pdf-core</artifactId>
+			<version>${revision}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>net.sf.jasperreports</groupId>
+			<artifactId>jasperreports-openpdf</artifactId>
+			<version>${revision}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<!-- reads the PDF output the PDF tests inspect -->
+			<groupId>com.github.librepdf</groupId>
+			<artifactId>openpdf</artifactId>
+			<version>${openpdf.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
 			<!-- decodes the barcodes drawn by the okapi tests -->
 			<groupId>com.google.zxing</groupId>
 			<artifactId>core</artifactId>
@@ -191,6 +210,8 @@
 						<dependency>org.apache.logging.log4j:log4j-jcl</dependency>
 						<!-- looked up by core at runtime to read JPEG EXIF orientation -->
 						<dependency>com.drewnoakes:metadata-extractor</dependency>
+						<!-- looked up by the PDF exporter at runtime as its PDF producer -->
+						<dependency>net.sf.jasperreports:jasperreports-openpdf</dependency>
 					</ignoredUnusedDeclaredDependencies>
 				</configuration>
 				<executions>
