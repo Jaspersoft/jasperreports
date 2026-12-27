@@ -39,7 +39,6 @@ import net.sf.jasperreports.engine.JasperReportsContext;
 import net.sf.jasperreports.engine.type.ImageTypeEnum;
 import net.sf.jasperreports.engine.util.JRImageLoader;
 import net.sf.jasperreports.renderers.Renderable;
-import net.sf.jasperreports.renderers.SimpleDataRenderer;
 
 
 /**
@@ -66,7 +65,7 @@ public class ImageChartRendererFactory extends AbstractChartRenderableFactory
 		
 		BufferedImage bi = 
 			new BufferedImage(
-				(int) (scale * (int)rectangle.getWidth()),
+				(int) (scale * rectangle.getWidth()),
 				(int) (scale * rectangle.getHeight()),
 				BufferedImage.TYPE_INT_ARGB
 				);
@@ -94,7 +93,13 @@ public class ImageChartRendererFactory extends AbstractChartRenderableFactory
 
 		try
 		{
-			return new SimpleDataRenderer(JRImageLoader.getInstance(jasperReportsContext).loadBytesFromAwtImage(bi, ImageTypeEnum.PNG), areaHyperlinks);
+			return
+				new ImageChartRendererImpl(
+					JRImageLoader.getInstance(jasperReportsContext).loadBytesFromAwtImage(bi, ImageTypeEnum.PNG),
+					areaHyperlinks,
+					chartArea.getWidth(),
+					chartArea.getHeight()
+					);
 		}
 		catch (JRException e)
 		{

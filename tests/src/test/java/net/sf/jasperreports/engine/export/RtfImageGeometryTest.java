@@ -34,6 +34,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.testng.Assert;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import net.sf.jasperreports.engine.JRException;
@@ -141,28 +142,38 @@ public class RtfImageGeometryTest
 	}
 
 	/**
+	 * The report DPIs the tests run at. At 144 every length in report pixels is doubled, so the page is physically
+	 * the same and so must be the shapes: a natural size is in points, whatever the report DPI.
+	 */
+	@DataProvider
+	public Object[][] reportDpis()
+	{
+		return new Object[][] {{72}, {144}};
+	}
+
+	/**
 	 * The picture fits in its box: the shape is the picture at its natural size, at the offset its alignment
 	 * gives in its own frame, turned onto the padded area, with no crops.
 	 */
-	@Test
-	public void clip() throws JRException
+	@Test(dataProvider = "reportDpis")
+	public void clip(int reportDpi) throws JRException
 	{
-		checkClip(NATURAL_WIDTH, NATURAL_HEIGHT);
+		checkClip(NATURAL_WIDTH, NATURAL_HEIGHT, reportDpi);
 	}
 
 	/**
 	 * The picture is larger than its box: the shape is the part of it its alignment puts in its own frame,
 	 * turned onto the padded area, and the rest is cropped, with positive crops.
 	 */
-	@Test
-	public void clipLarge() throws JRException
+	@Test(dataProvider = "reportDpis")
+	public void clipLarge(int reportDpi) throws JRException
 	{
-		checkClip(LARGE_NATURAL_WIDTH, LARGE_NATURAL_HEIGHT);
+		checkClip(LARGE_NATURAL_WIDTH, LARGE_NATURAL_HEIGHT, reportDpi);
 	}
 
-	private void checkClip(double naturalWidth, double naturalHeight) throws JRException
+	private void checkClip(double naturalWidth, double naturalHeight, int reportDpi) throws JRException
 	{
-		List<Shape> shapes = export(ScaleImageEnum.CLIP, naturalWidth, naturalHeight);
+		List<Shape> shapes = export(ScaleImageEnum.CLIP, naturalWidth, naturalHeight, reportDpi);
 		List<String> errors = new ArrayList<>();
 		for (int i = 0; i < shapes.size(); i++)
 		{
@@ -225,10 +236,10 @@ public class RtfImageGeometryTest
 	 * The shape is the picture scaled to fit the padded area, placed by its alignment in its own frame,
 	 * with no crops.
 	 */
-	@Test
-	public void retainShape() throws JRException
+	@Test(dataProvider = "reportDpis")
+	public void retainShape(int reportDpi) throws JRException
 	{
-		List<Shape> shapes = export(ScaleImageEnum.RETAIN_SHAPE, NATURAL_WIDTH, NATURAL_HEIGHT);
+		List<Shape> shapes = export(ScaleImageEnum.RETAIN_SHAPE, NATURAL_WIDTH, NATURAL_HEIGHT, reportDpi);
 		List<String> errors = new ArrayList<>();
 		for (int i = 0; i < shapes.size(); i++)
 		{
@@ -280,14 +291,17 @@ public class RtfImageGeometryTest
 		assertNoErrors(errors);
 	}
 
-	private List<Shape> export(ScaleImageEnum scaleImage, double naturalWidth, double naturalHeight) throws JRException
+	private List<Shape> export(ScaleImageEnum scaleImage, double naturalWidth, double naturalHeight, int reportDpi) throws JRException
 	{
 		int columns = H_ALIGNS.length * V_ALIGNS.length;
+		// report pixels per point
+		int scale = reportDpi / JasperPrint.DEFAULT_REPORT_DPI;
 
 		JasperPrint print = new JasperPrint();
 		print.setName("RtfImageGeometry");
-		print.setPageWidth(columns * (BOX_WIDTH + GAP));
-		print.setPageHeight(ROTATIONS.length * (BOX_HEIGHT + GAP));
+		print.setDpi(reportDpi);
+		print.setPageWidth(scale * columns * (BOX_WIDTH + GAP));
+		print.setPageHeight(scale * ROTATIONS.length * (BOX_HEIGHT + GAP));
 
 		JRBasePrintPage page = new JRBasePrintPage();
 		FractionalSizeRenderer renderer = new FractionalSizeRenderer(naturalWidth, naturalHeight);
@@ -296,11 +310,11 @@ public class RtfImageGeometryTest
 			for (int c = 0; c < columns; c++)
 			{
 				JRBasePrintImage image = new JRBasePrintImage(print.getDefaultStyleProvider());
-				image.setX(c * (BOX_WIDTH + GAP));
-				image.setY(r * (BOX_HEIGHT + GAP));
-				image.setWidth(BOX_WIDTH);
-				image.setHeight(BOX_HEIGHT);
-				image.getLineBox().setPadding(PADDING);
+				image.setX(scale * c * (BOX_WIDTH + GAP));
+				image.setY(scale * r * (BOX_HEIGHT + GAP));
+				image.setWidth(scale * BOX_WIDTH);
+				image.setHeight(scale * BOX_HEIGHT);
+				image.getLineBox().setPadding(scale * PADDING);
 				image.setScaleImage(scaleImage);
 				image.setRotation(ROTATIONS[r]);
 				image.setHorizontalImageAlign(H_ALIGNS[c / V_ALIGNS.length]);

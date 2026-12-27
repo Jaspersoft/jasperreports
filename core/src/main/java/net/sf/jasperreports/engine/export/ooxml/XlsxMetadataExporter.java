@@ -98,6 +98,7 @@ import net.sf.jasperreports.engine.type.RotationEnum;
 import net.sf.jasperreports.engine.type.ScaleImageEnum;
 import net.sf.jasperreports.engine.util.DefaultFormatFactory;
 import net.sf.jasperreports.engine.util.FileBufferedOutputStream;
+import net.sf.jasperreports.engine.util.ImageUtil;
 import net.sf.jasperreports.engine.util.JRDataUtils;
 import net.sf.jasperreports.engine.util.JRPenUtil;
 import net.sf.jasperreports.engine.util.JRStringUtil;
@@ -1089,8 +1090,8 @@ public class XlsxMetadataExporter extends ExcelAbstractExporter<XlsxMetadataRepo
 						Dimension2D dimension = imageProcessorResult.dimension;
 						if (dimension != null)
 						{
-							normalWidth = dimension.getWidth();
-							normalHeight = dimension.getHeight();
+							normalWidth = dimension.getWidth() * ImageUtil.getNaturalSizeScale(reportDpi);
+							normalHeight = dimension.getHeight() * ImageUtil.getNaturalSizeScale(reportDpi);
 						}
 
 						switch (image.getRotation())

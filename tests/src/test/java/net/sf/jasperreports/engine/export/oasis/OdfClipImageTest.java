@@ -106,10 +106,10 @@ public class OdfClipImageTest
 
 	// the resolution at which viewers size the rasters, which carry none
 	private static final double IMAGE_DATA_DPI = 96;
-	// the report DPI, which is the default
-	private static final double REPORT_DPI = 72;
+	// lengths are compared in points, which are report pixels at the default report DPI
+	private static final double POINTS_PER_INCH = 72;
 
-	// in report pixels; lengths are written in inches with 4 decimals, about 0.01 report pixels,
+	// in points; lengths are written in inches with 4 decimals, about 0.01 points,
 	// which the crops can magnify a few times
 	private static final double TOLERANCE = 0.05;
 	// a raster that states RASTER_DPI is shown RASTER_DPI / IMAGE_DATA_DPI times larger than one that states none,
@@ -153,7 +153,7 @@ public class OdfClipImageTest
 	}
 
 	/**
-	 * Where the image is shown inside its frame, and at what size, in report pixels.
+	 * Where the image is shown inside its frame, and at what size, in points.
 	 */
 	private static class ShownImage
 	{
@@ -177,15 +177,33 @@ public class OdfClipImageTest
 	}
 
 	/**
-	 * At 72 dpi the rasters have a pixel per report pixel, rounded down, and at 300 dpi about 4.2.
+	 * The formats, at two report DPIs. At 144 every length in report pixels is doubled, so the page is physically
+	 * the same and so must be the images: a natural size is in points, whatever the report DPI.
+	 */
+	@DataProvider
+	public Object[][] formatsAndReportDpis()
+	{
+		List<Object[]> cases = new ArrayList<>();
+		for (int reportDpi : new int[] {72, 144})
+		{
+			for (Object[] formatAndScale : formats())
+			{
+				cases.add(new Object[] {formatAndScale[0], formatAndScale[1], reportDpi});
+			}
+		}
+		return cases.toArray(new Object[cases.size()][]);
+	}
+
+	/**
+	 * At image DPI 72 the rasters have a pixel per point, rounded down, and at 300 dpi about 4.2.
 	 * Either way, each image must be shown where and as large as at the other DPI, and a CLIP image
 	 * at its natural size, at one of the three positions its alignment can give.
 	 */
-	@Test(dataProvider = "formats")
-	public void sameAtAnyImageDpi(String format, ScaleImageEnum scaleImage) throws Exception
+	@Test(dataProvider = "formatsAndReportDpis")
+	public void sameAtAnyImageDpi(String format, ScaleImageEnum scaleImage, int reportDpi) throws Exception
 	{
-		List<ShownImage> at72 = shownImages(export(format, scaleImage, 72, FractionalSizeRenderer::new, BOX_WIDTH), IMAGE_DATA_DPI);
-		List<ShownImage> at300 = shownImages(export(format, scaleImage, 300, FractionalSizeRenderer::new, BOX_WIDTH), IMAGE_DATA_DPI);
+		List<ShownImage> at72 = shownImages(export(format, scaleImage, 72, FractionalSizeRenderer::new, BOX_WIDTH, reportDpi), IMAGE_DATA_DPI);
+		List<ShownImage> at300 = shownImages(export(format, scaleImage, 300, FractionalSizeRenderer::new, BOX_WIDTH, reportDpi), IMAGE_DATA_DPI);
 
 		int count = ROTATIONS.length * H_ALIGNS.length * V_ALIGNS.length;
 		Assert.assertEquals(at72.size(), count, "images at 72 dpi");
@@ -244,7 +262,7 @@ public class OdfClipImageTest
 	public void rasterWithResolution(String format, ScaleImageEnum scaleImage, String imageFormat) throws Exception
 	{
 		byte[] data = raster(imageFormat);
-		Map<String, byte[]> files = export(format, scaleImage, 72, () -> SimpleDataRenderer.getInstance(data), ODD_BOX_WIDTH);
+		Map<String, byte[]> files = export(format, scaleImage, 72, () -> SimpleDataRenderer.getInstance(data), ODD_BOX_WIDTH, JasperPrint.DEFAULT_REPORT_DPI);
 		List<ShownImage> shownImages = shownImages(files, RASTER_DPI);
 
 		int count = ROTATIONS.length * H_ALIGNS.length * V_ALIGNS.length;
@@ -278,8 +296,8 @@ public class OdfClipImageTest
 				RotationEnum rotation = ROTATIONS[i / (H_ALIGNS.length * V_ALIGNS.length)];
 				boolean quarterTurn = rotation == RotationEnum.LEFT || rotation == RotationEnum.RIGHT;
 				double offset = quarterTurn ? (frameWidth - frameHeight) / 2 : 0;
-				check(errors, "image " + i + " x", Double.parseDouble(position.group(1)) * REPORT_DPI, offset, TOLERANCE);
-				check(errors, "image " + i + " y", Double.parseDouble(position.group(2)) * REPORT_DPI, - offset, TOLERANCE);
+				check(errors, "image " + i + " x", Double.parseDouble(position.group(1)) * POINTS_PER_INCH, offset, TOLERANCE);
+				check(errors, "image " + i + " y", Double.parseDouble(position.group(2)) * POINTS_PER_INCH, - offset, TOLERANCE);
 			}
 		}
 
@@ -338,13 +356,18 @@ public class OdfClipImageTest
 		ScaleImageEnum scaleImage,
 		int imageDpi,
 		Supplier<Renderable> renderers,
-		int boxWidth
+		int boxWidth,
+		int reportDpi
 		) throws JRException
 	{
+		// report pixels per point
+		int scale = reportDpi / JasperPrint.DEFAULT_REPORT_DPI;
+
 		JasperPrint print = new JasperPrint();
 		print.setName("OdfClipImage");
-		print.setPageWidth(H_ALIGNS.length * V_ALIGNS.length * (boxWidth + 10));
-		print.setPageHeight(ROTATIONS.length * (BOX_HEIGHT + 10));
+		print.setDpi(reportDpi);
+		print.setPageWidth(scale * H_ALIGNS.length * V_ALIGNS.length * (boxWidth + 10));
+		print.setPageHeight(scale * ROTATIONS.length * (BOX_HEIGHT + 10));
 
 		JRBasePrintPage page = new JRBasePrintPage();
 		for (int r = 0; r < ROTATIONS.length; r++)
@@ -352,11 +375,11 @@ public class OdfClipImageTest
 			for (int c = 0; c < H_ALIGNS.length * V_ALIGNS.length; c++)
 			{
 				JRBasePrintImage image = new JRBasePrintImage(print.getDefaultStyleProvider());
-				image.setX(c * (boxWidth + 10));
-				image.setY(r * (BOX_HEIGHT + 10));
-				image.setWidth(boxWidth);
-				image.setHeight(BOX_HEIGHT);
-				image.getLineBox().setPadding(PADDING);
+				image.setX(scale * c * (boxWidth + 10));
+				image.setY(scale * r * (BOX_HEIGHT + 10));
+				image.setWidth(scale * boxWidth);
+				image.setHeight(scale * BOX_HEIGHT);
+				image.getLineBox().setPadding(scale * PADDING);
 				image.setScaleImage(scaleImage);
 				image.setRotation(ROTATIONS[r]);
 				image.setHorizontalImageAlign(H_ALIGNS[c / V_ALIGNS.length]);
@@ -435,12 +458,12 @@ public class OdfClipImageTest
 			double scaleY = frameHeight / (rasterHeight - clip[0] - clip[2]);
 
 			ShownImage shown = new ShownImage();
-			shown.frameWidth = frameWidth * REPORT_DPI;
-			shown.frameHeight = frameHeight * REPORT_DPI;
-			shown.left = - clip[3] * scaleX * REPORT_DPI;
-			shown.top = - clip[0] * scaleY * REPORT_DPI;
-			shown.width = rasterWidth * scaleX * REPORT_DPI;
-			shown.height = rasterHeight * scaleY * REPORT_DPI;
+			shown.frameWidth = frameWidth * POINTS_PER_INCH;
+			shown.frameHeight = frameHeight * POINTS_PER_INCH;
+			shown.left = - clip[3] * scaleX * POINTS_PER_INCH;
+			shown.top = - clip[0] * scaleY * POINTS_PER_INCH;
+			shown.width = rasterWidth * scaleX * POINTS_PER_INCH;
+			shown.height = rasterHeight * scaleY * POINTS_PER_INCH;
 			shownImages.add(shown);
 		}
 		return shownImages;

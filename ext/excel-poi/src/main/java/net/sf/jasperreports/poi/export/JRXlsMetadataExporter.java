@@ -1446,8 +1446,8 @@ public class JRXlsMetadataExporter extends JRXlsAbstractMetadataExporter<XlsMeta
 			DimensionRenderable dimensionRenderer = imageRenderersCache.getDimensionRenderable((Renderable)renderer);
 			Dimension2D dimension = dimensionRenderer == null ? null :  dimensionRenderer.getDimension(jasperReportsContext);
 			if (dimension != null) {
-				normalWidth = (int) dimension.getWidth();
-				normalHeight = (int) dimension.getHeight();
+				normalWidth = (int) (dimension.getWidth() * ImageUtil.getNaturalSizeScale(reportDpi));
+				normalHeight = (int) (dimension.getHeight() * ImageUtil.getNaturalSizeScale(reportDpi));
 			}
 
 			int minWidth = 0;

@@ -618,8 +618,8 @@ public class JROdsExporter extends JRXlsAbstractExporter<OdsReportConfiguration,
 					Dimension2D dimension = dimensionRenderer == null ? null :  dimensionRenderer.getDimension(getJasperReportsContext());
 					if (dimension != null)
 					{
-						normalWidth = dimension.getWidth();
-						normalHeight = dimension.getHeight();
+						normalWidth = dimension.getWidth() * ImageUtil.getNaturalSizeScale(reportDpi);
+						normalHeight = dimension.getHeight() * ImageUtil.getNaturalSizeScale(reportDpi);
 					}
 
 					switch (ImageUtil.getRotation(imageElement.getRotation(), exifOrientation))

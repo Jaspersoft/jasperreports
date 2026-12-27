@@ -1269,8 +1269,8 @@ public class JRDocxExporter extends JRAbstractExporter<DocxReportConfiguration, 
 						Dimension2D dimension = imageProcessorResult.dimension;
 						if (dimension != null)
 						{
-							normalWidth = dimension.getWidth();
-							normalHeight = dimension.getHeight();
+							normalWidth = dimension.getWidth() * ImageUtil.getNaturalSizeScale(reportDpi);
+							normalHeight = dimension.getHeight() * ImageUtil.getNaturalSizeScale(reportDpi);
 						}
 
 						renderWidth = availableImageWidth;

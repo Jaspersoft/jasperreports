@@ -1378,8 +1378,8 @@ public class JRPptxExporter extends JRAbstractExporter<PptxReportConfiguration, 
 						Dimension2D dimension = imageProcessorResult.dimension;
 						if (dimension != null)
 						{
-							normalWidth = dimension.getWidth();
-							normalHeight = dimension.getHeight();
+							normalWidth = dimension.getWidth() * ImageUtil.getNaturalSizeScale(reportDpi);
+							normalHeight = dimension.getHeight() * ImageUtil.getNaturalSizeScale(reportDpi);
 						}
 
 						switch (ImageUtil.getRotation(image.getRotation(), imageProcessorResult.exifOrientation))
@@ -2357,8 +2357,8 @@ public class JRPptxExporter extends JRAbstractExporter<PptxReportConfiguration, 
 						Dimension2D dimension = imageProcessorResult.dimension;
 						if (dimension != null)
 						{
-							normalWidth = dimension.getWidth();
-							normalHeight = dimension.getHeight();
+							normalWidth = dimension.getWidth() * ImageUtil.getNaturalSizeScale(reportDpi);
+							normalHeight = dimension.getHeight() * ImageUtil.getNaturalSizeScale(reportDpi);
 						}
 
 						cropLeft = (leftPadding + ImageUtil.getXAlignFactor(image) * (availableImageWidth - normalWidth)) / image.getWidth();

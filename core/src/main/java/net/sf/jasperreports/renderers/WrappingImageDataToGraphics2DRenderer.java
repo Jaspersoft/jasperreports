@@ -86,6 +86,12 @@ public class WrappingImageDataToGraphics2DRenderer extends AbstractRenderer impl
 	@Override
 	public Dimension2D getDimension(JasperReportsContext jasperReportsContext) throws JRException
 	{
+		if (dataRenderer instanceof DimensionRenderable)
+		{
+			// a raster that states its natural size, such as one rendered at an image DPI, is not sized by its pixel count
+			return ((DimensionRenderable)dataRenderer).getDimension(jasperReportsContext);
+		}
+
 		Image img = getImage(jasperReportsContext);
 		return new Dimension(img.getWidth(null), img.getHeight(null));
 	}

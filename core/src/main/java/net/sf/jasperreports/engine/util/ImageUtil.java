@@ -38,6 +38,7 @@ import org.w3c.dom.Node;
 
 import net.sf.jasperreports.engine.JRImageAlignment;
 import net.sf.jasperreports.engine.JRPrintImage;
+import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.type.HorizontalImageAlignEnum;
 import net.sf.jasperreports.engine.type.RotationEnum;
 import net.sf.jasperreports.engine.type.VerticalImageAlignEnum;
@@ -228,6 +229,17 @@ public final class ImageUtil
 		Node value = pixelSizeNode.getAttributes().getNamedItem("value");
 		double millimetres = value == null ? 0 : Double.parseDouble(value.getNodeValue());
 		return millimetres > 0 ? 25.4 / millimetres : 0;
+	}
+
+	/**
+	 * Returns the report pixels in one unit of an image's natural size, as returned by
+	 * {@link net.sf.jasperreports.renderers.DimensionRenderable#getDimension(net.sf.jasperreports.engine.JasperReportsContext) DimensionRenderable.getDimension()}.
+	 * The natural size is in 1/72 inch, whatever the report DPI: Batik reads SVG sizes at 72 DPI and a raster's
+	 * size is its pixel count. Report pixels are 1/reportDpi inch.
+	 */
+	public static double getNaturalSizeScale(int reportDpi)
+	{
+		return (double)reportDpi / JasperPrint.DEFAULT_REPORT_DPI;
 	}
 
 	/**

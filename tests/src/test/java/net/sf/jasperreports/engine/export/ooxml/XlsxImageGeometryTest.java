@@ -155,10 +155,14 @@ public class XlsxImageGeometryTest
 		double fillLeft, fillTop, fillRight, fillBottom;
 	}
 
+	/**
+	 * Both exporters, at two report DPIs. At 144 every length in report pixels is doubled, so the page is physically
+	 * the same and so must be the pictures: a natural size is in points, whatever the report DPI.
+	 */
 	@DataProvider
 	public Object[][] exporters()
 	{
-		return new Object[][]{{false}, {true}};
+		return new Object[][]{{false, 72}, {true, 72}, {false, 144}, {true, 144}};
 	}
 
 	/**
@@ -166,18 +170,18 @@ public class XlsxImageGeometryTest
 	 * its alignment gives in its own frame.
 	 */
 	@Test(dataProvider = "exporters")
-	public void clip(boolean metadata) throws JRException, IOException
+	public void clip(boolean metadata, int reportDpi) throws JRException, IOException
 	{
-		checkPictures(metadata, ScaleImageEnum.CLIP, NATURAL_WIDTH, NATURAL_HEIGHT);
+		checkPictures(metadata, ScaleImageEnum.CLIP, NATURAL_WIDTH, NATURAL_HEIGHT, reportDpi);
 	}
 
 	/**
 	 * The picture is larger than its box: srcRect crops it to the part its alignment puts in the frame.
 	 */
 	@Test(dataProvider = "exporters")
-	public void clipLarge(boolean metadata) throws JRException, IOException
+	public void clipLarge(boolean metadata, int reportDpi) throws JRException, IOException
 	{
-		checkPictures(metadata, ScaleImageEnum.CLIP, LARGE_NATURAL_WIDTH, LARGE_NATURAL_HEIGHT);
+		checkPictures(metadata, ScaleImageEnum.CLIP, LARGE_NATURAL_WIDTH, LARGE_NATURAL_HEIGHT, reportDpi);
 	}
 
 	/**
@@ -185,14 +189,14 @@ public class XlsxImageGeometryTest
 	 * and srcRect pads it to the frame at the offset its alignment gives in its own frame.
 	 */
 	@Test(dataProvider = "exporters")
-	public void retainShape(boolean metadata) throws JRException, IOException
+	public void retainShape(boolean metadata, int reportDpi) throws JRException, IOException
 	{
-		checkPictures(metadata, ScaleImageEnum.RETAIN_SHAPE, NATURAL_WIDTH, NATURAL_HEIGHT);
+		checkPictures(metadata, ScaleImageEnum.RETAIN_SHAPE, NATURAL_WIDTH, NATURAL_HEIGHT, reportDpi);
 	}
 
-	private void checkPictures(boolean metadata, ScaleImageEnum scaleImage, double naturalWidth, double naturalHeight) throws JRException, IOException
+	private void checkPictures(boolean metadata, ScaleImageEnum scaleImage, double naturalWidth, double naturalHeight, int reportDpi) throws JRException, IOException
 	{
-		List<Picture> pictures = export(metadata, scaleImage, naturalWidth, naturalHeight);
+		List<Picture> pictures = export(metadata, scaleImage, naturalWidth, naturalHeight, reportDpi);
 		List<String> errors = new ArrayList<>();
 		for (int i = 0; i < pictures.size(); i++)
 		{
@@ -259,14 +263,17 @@ public class XlsxImageGeometryTest
 		}
 	}
 
-	private List<Picture> export(boolean metadata, ScaleImageEnum scaleImage, double naturalWidth, double naturalHeight) throws JRException, IOException
+	private List<Picture> export(boolean metadata, ScaleImageEnum scaleImage, double naturalWidth, double naturalHeight, int reportDpi) throws JRException, IOException
 	{
 		int columns = H_ALIGNS.length * V_ALIGNS.length;
+		// report pixels per point
+		int scale = reportDpi / JasperPrint.DEFAULT_REPORT_DPI;
 
 		JasperPrint print = new JasperPrint();
 		print.setName("XlsxImageGeometry");
-		print.setPageWidth(columns * (BOX_WIDTH + GAP));
-		print.setPageHeight(ROTATIONS.length * (BOX_HEIGHT + GAP));
+		print.setDpi(reportDpi);
+		print.setPageWidth(scale * columns * (BOX_WIDTH + GAP));
+		print.setPageHeight(scale * ROTATIONS.length * (BOX_HEIGHT + GAP));
 		if (metadata)
 		{
 			// the metadata exporter exports the elements of the named columns, a row of them for each row of images
@@ -285,11 +292,11 @@ public class XlsxImageGeometryTest
 			for (int c = 0; c < columns; c++)
 			{
 				JRBasePrintImage image = new JRBasePrintImage(print.getDefaultStyleProvider());
-				image.setX(c * (BOX_WIDTH + GAP));
-				image.setY(r * (BOX_HEIGHT + GAP));
-				image.setWidth(BOX_WIDTH);
-				image.setHeight(BOX_HEIGHT);
-				image.getLineBox().setPadding(PADDING);
+				image.setX(scale * c * (BOX_WIDTH + GAP));
+				image.setY(scale * r * (BOX_HEIGHT + GAP));
+				image.setWidth(scale * BOX_WIDTH);
+				image.setHeight(scale * BOX_HEIGHT);
+				image.getLineBox().setPadding(scale * PADDING);
 				image.setScaleImage(scaleImage);
 				image.setRotation(ROTATIONS[r]);
 				image.setHorizontalImageAlign(H_ALIGNS[c / V_ALIGNS.length]);

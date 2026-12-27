@@ -39,6 +39,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 import org.testng.Assert;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import net.sf.jasperreports.engine.JRException;
@@ -162,51 +163,61 @@ public class DocxImageGeometryTest
 	}
 
 	/**
+	 * The report DPIs the tests run at. At 144 every length in report pixels is doubled, so the page is physically
+	 * the same and so must be the pictures: a natural size is in points, whatever the report DPI.
+	 */
+	@DataProvider
+	public Object[][] reportDpis()
+	{
+		return new Object[][] {{72}, {144}};
+	}
+
+	/**
 	 * The picture is shown at its natural size, at the offset its alignment gives in its own frame;
 	 * it fits in the box, so nothing is cropped.
 	 */
-	@Test
-	public void clip() throws JRException, IOException
+	@Test(dataProvider = "reportDpis")
+	public void clip(int reportDpi) throws JRException, IOException
 	{
-		checkPictures(ScaleImageEnum.CLIP, NATURAL_WIDTH, NATURAL_HEIGHT, 0);
+		checkPictures(ScaleImageEnum.CLIP, NATURAL_WIDTH, NATURAL_HEIGHT, 0, reportDpi);
 	}
 
 	/**
 	 * Same as {@link #clip()}, with a 4 point border: the picture stays in the padded area.
 	 */
-	@Test
-	public void clipBorder() throws JRException, IOException
+	@Test(dataProvider = "reportDpis")
+	public void clipBorder(int reportDpi) throws JRException, IOException
 	{
-		checkPictures(ScaleImageEnum.CLIP, NATURAL_WIDTH, NATURAL_HEIGHT, 4f);
+		checkPictures(ScaleImageEnum.CLIP, NATURAL_WIDTH, NATURAL_HEIGHT, 4f, reportDpi);
 	}
 
 	/**
 	 * The picture is larger than its box, so only the part its alignment puts in the box is shown,
 	 * and the rest is cropped.
 	 */
-	@Test
-	public void clipLarge() throws JRException, IOException
+	@Test(dataProvider = "reportDpis")
+	public void clipLarge(int reportDpi) throws JRException, IOException
 	{
-		checkPictures(ScaleImageEnum.CLIP, LARGE_NATURAL_WIDTH, LARGE_NATURAL_HEIGHT, 0);
+		checkPictures(ScaleImageEnum.CLIP, LARGE_NATURAL_WIDTH, LARGE_NATURAL_HEIGHT, 0, reportDpi);
 	}
 
 	/**
 	 * The picture is scaled to fit its frame, keeping its aspect ratio, and placed by its alignment
 	 * in its own frame.
 	 */
-	@Test
-	public void retainShape() throws JRException, IOException
+	@Test(dataProvider = "reportDpis")
+	public void retainShape(int reportDpi) throws JRException, IOException
 	{
-		checkPictures(ScaleImageEnum.RETAIN_SHAPE, NATURAL_WIDTH, NATURAL_HEIGHT, 0);
+		checkPictures(ScaleImageEnum.RETAIN_SHAPE, NATURAL_WIDTH, NATURAL_HEIGHT, 0, reportDpi);
 	}
 
 	/**
 	 * Same as {@link #retainShape()}, with a 0.5 point border, which used to be rounded to 1 point.
 	 */
-	@Test
-	public void retainShapeBorder() throws JRException, IOException
+	@Test(dataProvider = "reportDpis")
+	public void retainShapeBorder(int reportDpi) throws JRException, IOException
 	{
-		checkPictures(ScaleImageEnum.RETAIN_SHAPE, NATURAL_WIDTH, NATURAL_HEIGHT, 0.5f);
+		checkPictures(ScaleImageEnum.RETAIN_SHAPE, NATURAL_WIDTH, NATURAL_HEIGHT, 0.5f, reportDpi);
 	}
 
 	/**
@@ -258,9 +269,9 @@ public class DocxImageGeometryTest
 		Assert.assertTrue(errors.isEmpty(), errors.size() + " wrong values:\n" + String.join("\n", errors));
 	}
 
-	private void checkPictures(ScaleImageEnum scaleImage, double naturalWidth, double naturalHeight, float border) throws JRException, IOException
+	private void checkPictures(ScaleImageEnum scaleImage, double naturalWidth, double naturalHeight, float border, int reportDpi) throws JRException, IOException
 	{
-		List<Picture> pictures = export(scaleImage, naturalWidth, naturalHeight, border);
+		List<Picture> pictures = export(scaleImage, naturalWidth, naturalHeight, border, reportDpi);
 		// the paragraph starts the padding and half the border below the image's top edge (all cells alike),
 		// so this is where the padded area starts, relative to the paragraph
 		double paddedAreaY = -border / 2d;
@@ -363,14 +374,17 @@ public class DocxImageGeometryTest
 		}
 	}
 
-	private List<Picture> export(ScaleImageEnum scaleImage, double naturalWidth, double naturalHeight, float border) throws JRException, IOException
+	private List<Picture> export(ScaleImageEnum scaleImage, double naturalWidth, double naturalHeight, float border, int reportDpi) throws JRException, IOException
 	{
 		int columns = H_ALIGNS.length * V_ALIGNS.length;
+		// report pixels per point
+		int scale = reportDpi / JasperPrint.DEFAULT_REPORT_DPI;
 
 		JasperPrint print = new JasperPrint();
 		print.setName("DocxImageGeometry");
-		print.setPageWidth(columns * (BOX_WIDTH + GAP));
-		print.setPageHeight(ROTATIONS.length * (BOX_HEIGHT + GAP));
+		print.setDpi(reportDpi);
+		print.setPageWidth(scale * columns * (BOX_WIDTH + GAP));
+		print.setPageHeight(scale * ROTATIONS.length * (BOX_HEIGHT + GAP));
 
 		JRBasePrintPage page = new JRBasePrintPage();
 		FractionalSizeRenderer renderer = new FractionalSizeRenderer(naturalWidth, naturalHeight);
@@ -379,12 +393,12 @@ public class DocxImageGeometryTest
 			for (int c = 0; c < columns; c++)
 			{
 				JRBasePrintImage image = new JRBasePrintImage(print.getDefaultStyleProvider());
-				image.setX(c * (BOX_WIDTH + GAP));
-				image.setY(r * (BOX_HEIGHT + GAP));
-				image.setWidth(BOX_WIDTH);
-				image.setHeight(BOX_HEIGHT);
-				image.getLineBox().setPadding(PADDING);
-				image.getLineBox().getPen().setLineWidth(border);
+				image.setX(scale * c * (BOX_WIDTH + GAP));
+				image.setY(scale * r * (BOX_HEIGHT + GAP));
+				image.setWidth(scale * BOX_WIDTH);
+				image.setHeight(scale * BOX_HEIGHT);
+				image.getLineBox().setPadding(scale * PADDING);
+				image.getLineBox().getPen().setLineWidth(scale * border);
 				image.setScaleImage(scaleImage);
 				image.setRotation(ROTATIONS[r]);
 				image.setHorizontalImageAlign(H_ALIGNS[c / V_ALIGNS.length]);

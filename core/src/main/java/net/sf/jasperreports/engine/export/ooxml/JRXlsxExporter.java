@@ -1027,8 +1027,8 @@ public class JRXlsxExporter extends JRXlsAbstractExporter<XlsxReportConfiguratio
 						Dimension2D dimension = imageProcessorResult.dimension;
 						if (dimension != null)
 						{
-							normalWidth = dimension.getWidth();
-							normalHeight = dimension.getHeight();
+							normalWidth = dimension.getWidth() * ImageUtil.getNaturalSizeScale(reportDpi);
+							normalHeight = dimension.getHeight() * ImageUtil.getNaturalSizeScale(reportDpi);
 						}
 
 						switch (ImageUtil.getRotation(image.getRotation(), imageProcessorResult.exifOrientation))

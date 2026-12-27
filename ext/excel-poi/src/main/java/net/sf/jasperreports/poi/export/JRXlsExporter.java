@@ -1794,8 +1794,8 @@ public class JRXlsExporter extends JRXlsAbstractExporter<XlsReportConfiguration,
 			Dimension2D dimension = dimensionRenderer == null ? null :  dimensionRenderer.getDimension(jasperReportsContext);
 			if (dimension != null)
 			{
-				normalWidth = (int) dimension.getWidth();
-				normalHeight = (int) dimension.getHeight();
+				normalWidth = (int) (dimension.getWidth() * ImageUtil.getNaturalSizeScale(reportDpi));
+				normalHeight = (int) (dimension.getHeight() * ImageUtil.getNaturalSizeScale(reportDpi));
 			}
 	
 			int minWidth = 0;

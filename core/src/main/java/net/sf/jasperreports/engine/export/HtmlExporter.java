@@ -1328,8 +1328,8 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 								normalHeight = dimension.getHeight();
 	
 								// the viewBox is in the SVG's own units, those of its natural size, so the box is converted to them
-								double boxWidth = availableImageWidth / getNaturalSizeScale();
-								double boxHeight = availableImageHeight / getNaturalSizeScale();
+								double boxWidth = availableImageWidth / ImageUtil.getNaturalSizeScale(reportDpi);
+								double boxHeight = availableImageHeight / ImageUtil.getNaturalSizeScale(reportDpi);
 
 								writer.write(" viewBox=\"");
 								writer.write(String.valueOf(ImageUtil.getXAlignFactor(image) * (normalWidth - boxWidth)));
@@ -1574,8 +1574,8 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 			exifOrientation = ImageUtil.getExifOrientation(((DataRenderable)renderer).getData(getJasperReportsContext()));
 		}
 
-		double width = dimension.getWidth() * getNaturalSizeScale();
-		double height = dimension.getHeight() * getNaturalSizeScale();
+		double width = dimension.getWidth() * ImageUtil.getNaturalSizeScale(reportDpi);
+		double height = dimension.getHeight() * ImageUtil.getNaturalSizeScale(reportDpi);
 
 		if (
 			ExifOrientationEnum.LEFT == exifOrientation
@@ -1586,16 +1586,6 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 		}
 
 		return new SimpleDimension2D(width, height);
-	}
-
-
-	/**
-	 * Returns the report pixels in one unit of an image's natural size. The natural size is in 1/72 inch,
-	 * whatever the report DPI, as in the PDF and Graphics2D exporters, while report pixels are 1/reportDpi inch.
-	 */
-	private double getNaturalSizeScale()
-	{
-		return (double)reportDpi / JasperPrint.DEFAULT_REPORT_DPI;
 	}
 
 
@@ -1625,8 +1615,8 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 			{
 				// natural size, positioned by the alignment, like background-size: auto;
 				// the SVG's own units are those of its natural size, so the box, in report pixels, is converted to them
-				double boxWidth = width / getNaturalSizeScale();
-				double boxHeight = height / getNaturalSizeScale();
+				double boxWidth = width / ImageUtil.getNaturalSizeScale(reportDpi);
+				double boxHeight = height / ImageUtil.getNaturalSizeScale(reportDpi);
 
 				writer.write(" viewBox=\"");
 				writer.write(String.valueOf(ImageUtil.getXAlignFactor(image) * (normalWidth - boxWidth)));

@@ -1905,7 +1905,13 @@ public class JRPdfExporter extends JRAbstractExporter<PdfReportConfiguration, Pd
 					{
 						case CLIP :
 						{
-							imageProcessorResult = imageClip(getImageFromCache(renderer.getId(), (DataRenderable)renderer));
+							imageProcessorResult =
+								imageClip(
+									getImageFromCache(renderer.getId(), (DataRenderable)renderer),
+									renderer instanceof DimensionRenderable
+									? ((DimensionRenderable)renderer).getDimension(jasperReportsContext)
+									: null
+									);
 							break;
 						}
 						case FILL_FRAME :
@@ -1977,7 +1983,10 @@ public class JRPdfExporter extends JRAbstractExporter<PdfReportConfiguration, Pd
 			return imagePair;
 		}
 			
-		private InternalImageProcessorResult imageClip(Pair<PdfImage, ExifOrientationEnum> imagePair) throws JRException
+		/**
+		 * @param dimension the natural size the renderer states, in points, or null to take the image's pixel count as its natural size
+		 */
+		private InternalImageProcessorResult imageClip(Pair<PdfImage, ExifOrientationEnum> imagePair, Dimension2D dimension) throws JRException
 		{
 			PdfImage image = imagePair.first();
 
@@ -1986,6 +1995,18 @@ public class JRPdfExporter extends JRAbstractExporter<PdfReportConfiguration, Pd
 			
 			float plainWidth = image.getPlainWidth();
 			float plainHeight = image.getPlainHeight();
+
+			// the clip is cut in the image's own units, its pixels, so with a natural size other than the pixel count,
+			// the layout below uses the natural size and the clip is converted to pixels
+			float pixelScaleX = 1f;
+			float pixelScaleY = 1f;
+			if (dimension != null)
+			{
+				pixelScaleX = plainWidth / (float)dimension.getWidth();
+				pixelScaleY = plainHeight / (float)dimension.getHeight();
+				plainWidth = (float)dimension.getWidth();
+				plainHeight = (float)dimension.getHeight();
+			}
 
 			float clipWidth = Math.min(plainWidth, availableImageWidth);
 			float clipHeight = Math.min(plainHeight, availableImageHeight);
@@ -2039,7 +2060,14 @@ public class JRPdfExporter extends JRAbstractExporter<PdfReportConfiguration, Pd
 			translateX = translateX > 0 ? 0 : translateX;
 			translateY = translateY > 0 ? 0 : translateY;
 
-			image = pdfProducer.clipImage(image, clipWidth, clipHeight, translateX, translateY);
+			image =
+				pdfProducer.clipImage(
+					image,
+					clipWidth * pixelScaleX,
+					clipHeight * pixelScaleY,
+					translateX * pixelScaleX,
+					translateY * pixelScaleY
+					);
 
 			image.scaleAbsolute(plainWidth, plainHeight);
 			image.setRotationDegrees(angle);
@@ -2250,7 +2278,8 @@ public class JRPdfExporter extends JRAbstractExporter<PdfReportConfiguration, Pd
 			{
 				case CLIP :
 				{
-					imageProcessorResult = imageClip(imagePair);
+					// the template is already drawn at the natural size
+					imageProcessorResult = imageClip(imagePair, null);
 					break;
 				}
 				case FILL_FRAME :

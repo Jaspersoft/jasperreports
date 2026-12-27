@@ -34,6 +34,7 @@ import org.apache.batik.svggen.SVGGraphics2DIOException;
 import org.jfree.chart.JFreeChart;
 import org.w3c.dom.DOMImplementation;
 import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 
 import net.sf.jasperreports.engine.JRPrintImageAreaHyperlink;
 import net.sf.jasperreports.engine.JRRuntimeException;
@@ -67,12 +68,6 @@ public class SvgChartRendererFactory extends AbstractChartRenderableFactory
 			domImpl.createDocument(null, "svg", null);
 		SVGGraphics2D grx = 
 			new SVGGraphics2D(document);
-		
-		grx.setSVGCanvasSize(rectangle.getBounds().getSize());
-		if (dpiScale != 1d)
-		{
-			grx.scale(dpiScale, dpiScale);
-		}
 
 		List<JRPrintImageAreaHyperlink> areaHyperlinks = null;
 
@@ -87,8 +82,14 @@ public class SvgChartRendererFactory extends AbstractChartRenderableFactory
 
 		try
 		{
+			// the SVG is drawn in the chart area's units, 1/72 inch, which is how its width and height are read as its
+			// natural size; they are set on the root here rather than as the canvas size, which only takes whole units
+			Element root = grx.getRoot();
+			root.setAttributeNS(null, "width", String.valueOf(chartArea.getWidth()));
+			root.setAttributeNS(null, "height", String.valueOf(chartArea.getHeight()));
+
 			StringWriter swriter = new StringWriter();
-			grx.stream(swriter);
+			grx.stream(root, swriter);
 			byte[] svgData = swriter.getBuffer().toString().getBytes(StandardCharsets.UTF_8);
 			return new SimpleRenderToImageAwareDataRenderer(svgData, areaHyperlinks);
 		}

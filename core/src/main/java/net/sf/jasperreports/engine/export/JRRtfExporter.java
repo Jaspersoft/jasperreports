@@ -1156,8 +1156,8 @@ public class JRRtfExporter extends JRAbstractExporter<RtfReportConfiguration, Rt
 						Dimension2D dimension = imageProcessorResult.dimension;
 						if (dimension != null)
 						{
-							normalWidth = (float) dimension.getWidth();
-							normalHeight = (float) dimension.getHeight();
+							normalWidth = (float) (dimension.getWidth() * ImageUtil.getNaturalSizeScale(reportDpi));
+							normalHeight = (float) (dimension.getHeight() * ImageUtil.getNaturalSizeScale(reportDpi));
 						}
 
 						switch (printImage.getRotation())

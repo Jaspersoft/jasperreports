@@ -40,7 +40,6 @@ import java.awt.geom.Rectangle2D;
 
 import net.sf.jasperreports.engine.JRException;
 import net.sf.jasperreports.engine.JRPrintImage;
-import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.JasperReportsContext;
 import net.sf.jasperreports.engine.type.ModeEnum;
 import net.sf.jasperreports.engine.util.ExifOrientationEnum;
@@ -238,7 +237,7 @@ public class ImageDrawer extends ElementDrawer<JRPrintImage>
 			}
 			else
 			{
-				float dpiScale = (float) reportDpi / JasperPrint.DEFAULT_REPORT_DPI;
+				double dpiScale = ImageUtil.getNaturalSizeScale(reportDpi);
 				renderWidth = dimension.getWidth() * dpiScale;
 				renderHeight = dimension.getHeight() * dpiScale;
 			}
@@ -443,7 +442,7 @@ public class ImageDrawer extends ElementDrawer<JRPrintImage>
 			}
 			else
 			{
-				float dpiScale = (float) reportDpi / JasperPrint.DEFAULT_REPORT_DPI;
+				double dpiScale = ImageUtil.getNaturalSizeScale(reportDpi);
 				normalWidth = (float)(dimension.getWidth() * dpiScale);
 				normalHeight = (float)(dimension.getHeight() * dpiScale);
 			}
