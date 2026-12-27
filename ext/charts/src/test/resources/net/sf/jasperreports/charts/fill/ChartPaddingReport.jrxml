@@ -1,0 +1,15 @@
+<!-- Test report with a chart whose box has a different padding on each side; the test sets the render type and the report DPI. -->
+<jasperReport name="ChartPaddingReport" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20">
+	<summary height="200">
+		<element kind="chart" chartType="pie" key="chart" x="0" y="0" width="240" height="156">
+			<dataset kind="pie">
+				<series>
+					<keyExpression><![CDATA["a"]]></keyExpression>
+					<valueExpression><![CDATA[1.0]]></valueExpression>
+				</series>
+			</dataset>
+			<plot/>
+			<box topPadding="2" leftPadding="6" bottomPadding="10" rightPadding="14"/>
+		</element>
+	</summary>
+</jasperReport>

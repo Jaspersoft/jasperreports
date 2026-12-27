@@ -55,6 +55,7 @@ import net.sf.jasperreports.charts.type.PlotOrientationEnum;
 import net.sf.jasperreports.charts.type.ScaleTypeEnum;
 import net.sf.jasperreports.charts.type.TimePeriodEnum;
 import net.sf.jasperreports.engine.JRException;
+import net.sf.jasperreports.engine.JRLineBox;
 import net.sf.jasperreports.engine.JRPrintHyperlink;
 import net.sf.jasperreports.engine.JRPrintImageArea;
 import net.sf.jasperreports.engine.JRPrintImageAreaHyperlink;
@@ -259,6 +260,18 @@ public final class ChartUtil
 		return reportDpi == JasperPrint.DEFAULT_REPORT_DPI
 			? reportPixels
 			: reportPixels * JasperPrint.DEFAULT_REPORT_DPI / reportDpi;
+	}
+
+	/**
+	 * Returns the area, in report pixels, that a chart is rendered for at fill time: the element less its padding,
+	 * which is the area exporters draw the chart image in, as they draw draw-type charts.
+	 * A padding larger than the element leaves an empty area, as it does in the exporters.
+	 */
+	public static Rectangle2D getRenderingArea(int width, int height, JRLineBox lineBox)
+	{
+		int availableWidth = width - lineBox.getLeftPadding() - lineBox.getRightPadding();
+		int availableHeight = height - lineBox.getTopPadding() - lineBox.getBottomPadding();
+		return new Rectangle2D.Double(0, 0, Math.max(availableWidth, 0), Math.max(availableHeight, 0));
 	}
 
 	/**

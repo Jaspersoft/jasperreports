@@ -63,10 +63,12 @@ public class ImageChartRendererFactory extends AbstractChartRenderableFactory
 		double dpiScale = (double)reportDpi / JasperPrint.DEFAULT_REPORT_DPI;
 		Rectangle2D chartArea = ChartUtil.toChartArea(rectangle, dpiScale);
 		
+		// a padding as large as the element leaves an empty area, which no exporter draws anything in,
+		// but a BufferedImage needs at least one pixel each way
 		BufferedImage bi = 
 			new BufferedImage(
-				(int) (scale * rectangle.getWidth()),
-				(int) (scale * rectangle.getHeight()),
+				Math.max((int) (scale * rectangle.getWidth()), 1),
+				Math.max((int) (scale * rectangle.getHeight()), 1),
 				BufferedImage.TYPE_INT_ARGB
 				);
 

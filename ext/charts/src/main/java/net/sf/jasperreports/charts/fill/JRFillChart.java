@@ -802,7 +802,7 @@ public class JRFillChart extends JRFillElement implements JRChart
 	{
 		JFreeChart chart = evaluateChart(evaluation);
 		
-		Rectangle2D rectangle = new Rectangle2D.Double(0,0,getWidth(),getHeight());
+		Rectangle2D rectangle = ChartUtil.getRenderingArea(getWidth(), getHeight(), getLineBox());
 
 		renderer = 
 			ChartUtil.getInstance(filler.getJasperReportsContext()).getChartRenderableFactory(getRenderType()).getRenderable(

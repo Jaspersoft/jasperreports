@@ -132,7 +132,7 @@ public final class ChartConverter extends ElementConverter
 			throw new JRRuntimeException(e);
 		}
 		
-		Rectangle2D rectangle = new Rectangle2D.Double(0, 0, chart.getWidth(), chart.getHeight());
+		Rectangle2D rectangle = ChartUtil.getRenderingArea(chart.getWidth(), chart.getHeight(), chart.getLineBox());
 
 		return 
 			ChartUtil.getInstance(reportConverter.getJasperReportsContext()).getChartRenderableFactory(renderType).getRenderable(
