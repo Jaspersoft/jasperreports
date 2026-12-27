@@ -29,12 +29,29 @@ import java.awt.Image;
 import java.awt.Transparency;
 import java.awt.image.ColorModel;
 import java.awt.image.RenderedImage;
+import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.StringWriter;
 import java.net.URL;
 
+import javax.xml.transform.OutputKeys;
+import javax.xml.transform.Transformer;
+import javax.xml.transform.TransformerException;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
+
+import org.apache.batik.anim.dom.SAXSVGDocumentFactory;
+import org.apache.batik.bridge.UserAgent;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.w3c.dom.Attr;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.NamedNodeMap;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
 
 import net.sf.jasperreports.engine.JRException;
 import net.sf.jasperreports.engine.JRRuntimeException;
@@ -44,6 +61,8 @@ import net.sf.jasperreports.engine.type.OnErrorTypeEnum;
 import net.sf.jasperreports.engine.util.JRImageLoader;
 import net.sf.jasperreports.engine.util.JRLoader;
 import net.sf.jasperreports.engine.util.JRTypeSniffer;
+import net.sf.jasperreports.engine.util.JRXmlUtils;
+import net.sf.jasperreports.renderers.BatikUserAgent;
 import net.sf.jasperreports.renderers.DataRenderable;
 import net.sf.jasperreports.renderers.Graphics2DRenderable;
 import net.sf.jasperreports.renderers.Renderable;
@@ -113,6 +132,99 @@ public class RendererUtil
 	{
 		SvgInfo svgInfo = getSvgInfo(data);
 		return svgInfo != null;
+	}
+
+
+	/**
+	 * Parses SVG data the way Batik does, its DOCTYPE and DTD included, into a document that has only what the data has:
+	 * neither the DOCTYPE nor the attributes that Batik's SVG DOM gives every element that has a default value for them.
+	 * SVG processors such as {@link SvgFontProcessor} and {@link SvgIdProcessor} change the document in place, one after
+	 * the other, so the data is parsed only once, and {@link #getSvgMarkup(Document)} writes the result.
+	 */
+	public Document parseSvg(byte[] svgData) throws JRException
+	{
+		UserAgent userAgent = new BatikUserAgent(context.getJasperReportsContext());
+		SAXSVGDocumentFactory documentFactory = 
+			new SAXSVGDocumentFactory(userAgent.getXMLParserClassName(), true);
+		documentFactory.setValidating(userAgent.isXMLParserValidating());
+
+		Document svgDocument;
+		try
+		{
+			svgDocument = documentFactory.createSVGDocument(null, new ByteArrayInputStream(svgData));
+		}
+		catch (IOException e)
+		{
+			throw new JRException(e);
+		}
+		
+		Document document = JRXmlUtils.createDocumentBuilder().newDocument();
+		NodeList documentChildren = svgDocument.getChildNodes();
+		for (int i = 0; i < documentChildren.getLength(); i++)
+		{
+			Node child = documentChildren.item(i);
+			// the DTD has been read, and the markup is written inline, where it has no place
+			if (child.getNodeType() != Node.DOCUMENT_TYPE_NODE)
+			{
+				document.appendChild(copySpecified(document, child));
+			}
+		}
+		return document;
+	}
+
+
+	/**
+	 * Copies a node into the document, leaving out the attributes that the data does not specify.
+	 */
+	private static Node copySpecified(Document document, Node node)
+	{
+		if (node.getNodeType() != Node.ELEMENT_NODE)
+		{
+			return document.importNode(node, true);
+		}
+		
+		Element element = document.createElementNS(node.getNamespaceURI(), node.getNodeName());
+		
+		NamedNodeMap attributes = node.getAttributes();
+		for (int i = 0; i < attributes.getLength(); i++)
+		{
+			Attr attribute = (Attr)attributes.item(i);
+			if (attribute.getSpecified())
+			{
+				element.setAttributeNS(attribute.getNamespaceURI(), attribute.getName(), attribute.getValue());
+			}
+		}
+		
+		NodeList children = node.getChildNodes();
+		for (int i = 0; i < children.getLength(); i++)
+		{
+			element.appendChild(copySpecified(document, children.item(i)));
+		}
+		
+		return element;
+	}
+
+
+	/**
+	 * Returns an SVG document, such as one from {@link #parseSvg(byte[])}, as markup to be written inline,
+	 * in an HTML page for instance, so without an XML declaration.
+	 */
+	public String getSvgMarkup(Document document) throws JRException
+	{
+		try
+		{
+			Transformer transformer = 
+				JRXmlUtils.createTransformerFactory().newTransformer();
+			transformer.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "yes");
+			
+			StringWriter writer = new StringWriter();
+			transformer.transform(new DOMSource(document), new StreamResult(writer));
+			return writer.toString();
+		}
+		catch (TransformerException e)
+		{
+			throw new JRException(e);
+		}
 	}
 
 

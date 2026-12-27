@@ -40,6 +40,7 @@ import java.util.regex.Pattern;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.w3c.dom.Document;
 
 import net.sf.jasperreports.annotations.properties.Property;
 import net.sf.jasperreports.annotations.properties.PropertyScope;
@@ -129,6 +130,7 @@ import net.sf.jasperreports.renderers.ResourceRenderer;
 import net.sf.jasperreports.renderers.util.RendererUtil;
 import net.sf.jasperreports.renderers.util.SvgDataSniffer;
 import net.sf.jasperreports.renderers.util.SvgFontProcessor;
+import net.sf.jasperreports.renderers.util.SvgIdProcessor;
 import net.sf.jasperreports.search.HitSpanInfo;
 import net.sf.jasperreports.search.HitTermInfo;
 import net.sf.jasperreports.search.SpansInfo;
@@ -1795,6 +1797,9 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 						
 						if (svgInfo != null)
 						{
+							// parsed once, then changed in place by each of the processors that apply
+							Document svgDocument = getRendererUtil().parseSvg(imageData);
+							
 							if (isEmbeddedSvgUseFonts(imageElement))
 							{
 								Locale locale = getLocale();
@@ -1812,13 +1817,17 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 									}
 								};
 								
-								imageData = svgFontProcessor.process(imageData);
+								svgFontProcessor.process(svgDocument);
 							}
+							
+							// all the inline SVGs of the page share its ids, and Batik gives the same ids to every SVG
+							// it generates (clipPath1 and so on), so the ids of each SVG get a prefix of its own: the element
+							// index, unique in the export, then a hyphen, which the index never has, so prefixes do not run into ids
+							new SvgIdProcessor("jr_svg_" + getElementIndex(cell) + "-").process(svgDocument);
 							
 							isEmbededSvgData = true;
 							
-							String encoding = svgInfo.getEncoding();
-							imageSource = new String(imageData, encoding == null ? "UTF-8" : encoding);
+							imageSource = getRendererUtil().getSvgMarkup(svgDocument);
 							
 							// we might have received needDimension false above, as a hint, but if we arrive here, 
 							// we definitely need to attempt getting the dimension of the SVG, regardless of scale image type

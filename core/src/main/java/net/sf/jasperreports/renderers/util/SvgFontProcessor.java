@@ -38,6 +38,7 @@ import javax.xml.transform.stream.StreamResult;
 import org.apache.batik.anim.dom.SAXSVGDocumentFactory;
 import org.apache.batik.bridge.UserAgent;
 import org.apache.batik.dom.svg.SVGDocumentFactory;
+import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
@@ -62,7 +63,7 @@ public abstract class SvgFontProcessor
 	public static final String SVG_ATTRIBUTE_style = "style";
 	public static final String SVG_ATTRIBUTE_fontFamily = "font-family";
 	
-	private final SVGDocumentFactory documentFactory;
+	private final JasperReportsContext jasperReportsContext;
 	private final Locale locale;
 	
 	/**
@@ -73,11 +74,7 @@ public abstract class SvgFontProcessor
 		Locale locale
 		)
 	{
-		UserAgent userAgent = new BatikUserAgent(jasperReportsContext);
-		documentFactory =
-			new SAXSVGDocumentFactory(userAgent.getXMLParserClassName(), true);
-		documentFactory.setValidating(userAgent.isXMLParserValidating());
-
+		this.jasperReportsContext = jasperReportsContext;
 		this.locale = locale;
 	}
 	
@@ -88,6 +85,12 @@ public abstract class SvgFontProcessor
 	{
 		try
 		{
+			// the parser is only needed here, not when processing a document parsed by RendererUtil.parseSvg(byte[])
+			UserAgent userAgent = new BatikUserAgent(jasperReportsContext);
+			SVGDocumentFactory documentFactory =
+				new SAXSVGDocumentFactory(userAgent.getXMLParserClassName(), true);
+			documentFactory.setValidating(userAgent.isXMLParserValidating());
+
 			SVGDocument document = 
 				documentFactory.createSVGDocument(
 					null,
@@ -118,7 +121,16 @@ public abstract class SvgFontProcessor
 	}
 
 	
-	private void process(Node element)
+	/**
+	 * Processes the fonts of the document, such as one from {@link RendererUtil#parseSvg(byte[])}, in place.
+	 */
+	public void process(Document document)
+	{
+		processNode(document);
+	}
+
+	
+	private void processNode(Node element)
 	{
 		NodeList children = element.getChildNodes();
 		for (int i = 0; i < children.getLength(); i++)
@@ -135,7 +147,7 @@ public abstract class SvgFontProcessor
 					processFontAttributes((Element)child);
 				}
 				
-				process(child);
+				processNode(child);
 			}
 		}
 	}
