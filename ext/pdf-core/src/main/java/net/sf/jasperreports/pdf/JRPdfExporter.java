@@ -109,6 +109,7 @@ import net.sf.jasperreports.engine.type.LineDirectionEnum;
 import net.sf.jasperreports.engine.type.LineStyleEnum;
 import net.sf.jasperreports.engine.type.ModeEnum;
 import net.sf.jasperreports.engine.type.OrientationEnum;
+import net.sf.jasperreports.engine.type.RotationEnum;
 import net.sf.jasperreports.engine.util.ExifOrientationEnum;
 import net.sf.jasperreports.engine.util.ImageUtil;
 import net.sf.jasperreports.engine.util.JRImageLoader;
@@ -2237,14 +2238,18 @@ public class JRPdfExporter extends JRAbstractExporter<PdfReportConfiguration, Pd
 					: null;
 				if (dimension == null)
 				{
-					// renderers without a natural size are drawn at the available area; the template is
+					// renderers without a natural size are drawn at the available area, swapped for a quarter turn
+					// so that the turned drawing fills the box in every scale mode; the template is
 					// sized in points, while the renderer draws in the pixels of the report, the same as
 					// for every other Graphics2D consumer, so its drawing is scaled from report pixels to points
 					double pixelsPerPoint = ImageUtil.getNaturalSizeScale(reportDpi);
-					double availableWidth = printImage.getWidth() - leftPadding - rightPadding;
-					double availableHeight = printImage.getHeight() - topPadding - bottomPadding;
-					renderWidth = (availableWidth < 0 ? 0 : availableWidth) / pixelsPerPoint;
-					renderHeight = (availableHeight < 0 ? 0 : availableHeight) / pixelsPerPoint;
+					double availableWidth = Math.max(printImage.getWidth() - leftPadding - rightPadding, 0);
+					double availableHeight = Math.max(printImage.getHeight() - topPadding - bottomPadding, 0);
+					boolean quarterTurn = 
+						printImage.getRotation() == RotationEnum.LEFT 
+						|| printImage.getRotation() == RotationEnum.RIGHT;
+					renderWidth = (quarterTurn ? availableHeight : availableWidth) / pixelsPerPoint;
+					renderHeight = (quarterTurn ? availableWidth : availableHeight) / pixelsPerPoint;
 					templateRenderer = new ReportPixelsRenderer(renderer, pixelsPerPoint);
 				}
 				else

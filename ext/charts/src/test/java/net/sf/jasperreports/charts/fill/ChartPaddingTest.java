@@ -45,7 +45,9 @@ import net.sf.jasperreports.engine.JRPrintImage;
 import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.JasperReportsContext;
 import net.sf.jasperreports.engine.convert.ReportConverter;
+import net.sf.jasperreports.engine.design.JRDesignStyle;
 import net.sf.jasperreports.engine.design.JasperDesign;
+import net.sf.jasperreports.engine.type.RotationEnum;
 import net.sf.jasperreports.renderers.DataRenderable;
 import net.sf.jasperreports.renderers.DimensionRenderable;
 import net.sf.jasperreports.renderers.Renderable;
@@ -55,6 +57,7 @@ import net.sf.jasperreports.renderers.WrappingSvgDataToGraphics2DRenderer;
  * Tests that charts rendered at fill time, as SVG or as a raster, are rendered for the element less its padding,
  * which is the area exporters draw them in, as they draw draw-type charts. The chart's natural size, in 1/72 inch,
  * is then that area, whatever the report DPI. The same holds for the design preview made by the report converter.
+ * A chart whose style turns it a quarter is rendered for the swapped area, so that the turned chart fills the element.
  */
 public class ChartPaddingTest
 {
@@ -117,6 +120,51 @@ public class ChartPaddingTest
 		Dimension2D dimension = getNaturalSize(findImage(jasperPrint).getRenderer(), renderType);
 		assertEquals(dimension.getWidth(), 0, SIZE_TOLERANCE, renderType + ": natural width");
 		assertEquals(dimension.getHeight(), chart.getHeight() - 2 - 10, SIZE_TOLERANCE, renderType + ": natural height");
+	}
+
+	@DataProvider
+	public Object[][] renderTypesAndRotations()
+	{
+		return new Object[][] {
+			{JRChart.RENDER_TYPE_SVG, RotationEnum.NONE},
+			{JRChart.RENDER_TYPE_SVG, RotationEnum.LEFT},
+			{JRChart.RENDER_TYPE_SVG, RotationEnum.RIGHT},
+			{JRChart.RENDER_TYPE_SVG, RotationEnum.UPSIDE_DOWN},
+			{JRChart.RENDER_TYPE_IMAGE, RotationEnum.NONE},
+			{JRChart.RENDER_TYPE_IMAGE, RotationEnum.LEFT},
+			{JRChart.RENDER_TYPE_IMAGE, RotationEnum.RIGHT},
+			{JRChart.RENDER_TYPE_IMAGE, RotationEnum.UPSIDE_DOWN},
+			};
+	}
+
+	/**
+	 * The rotation comes from the chart's style, the only way a chart gets one; the printed image carries it,
+	 * and the chart is rendered for the area turned with it.
+	 */
+	@Test(dataProvider = "renderTypesAndRotations")
+	public void rotation(String renderType, RotationEnum rotation) throws Exception
+	{
+		int reportDpi = 144;
+		JasperDesign design = loadDesign(renderType, reportDpi);
+		JRDesignStyle style = new JRDesignStyle();
+		style.setName("rotated");
+		style.setRotation(rotation);
+		design.addStyle(style);
+		JRDesignChart chart = (JRDesignChart) ChartsTestUtil.getSummaryElement(design, CHART_KEY);
+		chart.setStyle(style);
+		JasperPrint jasperPrint = ChartsTestUtil.fill(design, new JREmptyDataSource(1));
+
+		JRPrintImage image = findImage(jasperPrint);
+		String label = renderType + " " + rotation.getName();
+		assertEquals(image.getRotation(), rotation, label + ": rotation");
+
+		Dimension2D dimension = getNaturalSize(image.getRenderer(), label);
+		double pointsPerPixel = (double) JasperPrint.DEFAULT_REPORT_DPI / reportDpi;
+		double width = (image.getWidth() - 6 - 14) * pointsPerPixel;
+		double height = (image.getHeight() - 2 - 10) * pointsPerPixel;
+		boolean swapped = rotation == RotationEnum.LEFT || rotation == RotationEnum.RIGHT;
+		assertEquals(dimension.getWidth(), swapped ? height : width, SIZE_TOLERANCE, label + ": natural width");
+		assertEquals(dimension.getHeight(), swapped ? width : height, SIZE_TOLERANCE, label + ": natural height");
 	}
 
 	private static JasperDesign loadDesign(String renderType, int reportDpi) throws Exception

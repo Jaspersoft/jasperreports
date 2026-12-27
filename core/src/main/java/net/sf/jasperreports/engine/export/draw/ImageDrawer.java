@@ -42,6 +42,7 @@ import net.sf.jasperreports.engine.JRException;
 import net.sf.jasperreports.engine.JRPrintImage;
 import net.sf.jasperreports.engine.JasperReportsContext;
 import net.sf.jasperreports.engine.type.ModeEnum;
+import net.sf.jasperreports.engine.type.RotationEnum;
 import net.sf.jasperreports.engine.util.ExifOrientationEnum;
 import net.sf.jasperreports.engine.util.ImageUtil;
 import net.sf.jasperreports.renderers.DataRenderable;
@@ -212,6 +213,11 @@ public class ImageDrawer extends ElementDrawer<JRPrintImage>
 			}
 		}
 
+		private boolean isQuarterTurn()
+		{
+			return printImage.getRotation() == RotationEnum.LEFT || printImage.getRotation() == RotationEnum.RIGHT;
+		}
+
 		private void drawClip(
 			Graphics2D grx,
 			Graphics2DRenderable renderer
@@ -232,8 +238,9 @@ public class ImageDrawer extends ElementDrawer<JRPrintImage>
 			
 			if (dimension == null)
 			{
-				renderWidth = availableImageWidth;
-				renderHeight = availableImageHeight;
+				// drawn at the size it is shown, so that the turned drawing fills the box, as in the other scale modes
+				renderWidth = isQuarterTurn() ? availableImageHeight : availableImageWidth;
+				renderHeight = isQuarterTurn() ? availableImageWidth : availableImageHeight;
 			}
 			else
 			{
@@ -437,8 +444,9 @@ public class ImageDrawer extends ElementDrawer<JRPrintImage>
 				: null;
 			if (dimension == null)
 			{
-				normalWidth = availableImageWidth;
-				normalHeight = availableImageHeight;
+				// drawn at the size it is shown, so that the turned drawing fills the box, as in the other scale modes
+				normalWidth = isQuarterTurn() ? availableImageHeight : availableImageWidth;
+				normalHeight = isQuarterTurn() ? availableImageWidth : availableImageHeight;
 			}
 			else
 			{

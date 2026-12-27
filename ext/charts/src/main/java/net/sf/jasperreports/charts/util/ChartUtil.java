@@ -63,6 +63,7 @@ import net.sf.jasperreports.engine.JRPropertiesUtil;
 import net.sf.jasperreports.engine.JRRuntimeException;
 import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.JasperReportsContext;
+import net.sf.jasperreports.engine.type.RotationEnum;
 import net.sf.jasperreports.engine.util.JRClassLoader;
 import net.sf.jasperreports.engine.util.JRSingletonCache;
 
@@ -265,13 +266,18 @@ public final class ChartUtil
 	/**
 	 * Returns the area, in report pixels, that a chart is rendered for at fill time: the element less its padding,
 	 * which is the area exporters draw the chart image in, as they draw draw-type charts.
+	 * For a quarter turn the area is swapped, as the turned chart fills the element, the way exporters draw draw-type charts.
 	 * A padding larger than the element leaves an empty area, as it does in the exporters.
 	 */
-	public static Rectangle2D getRenderingArea(int width, int height, JRLineBox lineBox)
+	public static Rectangle2D getRenderingArea(int width, int height, JRLineBox lineBox, RotationEnum rotation)
 	{
-		int availableWidth = width - lineBox.getLeftPadding() - lineBox.getRightPadding();
-		int availableHeight = height - lineBox.getTopPadding() - lineBox.getBottomPadding();
-		return new Rectangle2D.Double(0, 0, Math.max(availableWidth, 0), Math.max(availableHeight, 0));
+		int availableWidth = Math.max(width - lineBox.getLeftPadding() - lineBox.getRightPadding(), 0);
+		int availableHeight = Math.max(height - lineBox.getTopPadding() - lineBox.getBottomPadding(), 0);
+		if (rotation == RotationEnum.LEFT || rotation == RotationEnum.RIGHT)
+		{
+			return new Rectangle2D.Double(0, 0, availableHeight, availableWidth);
+		}
+		return new Rectangle2D.Double(0, 0, availableWidth, availableHeight);
 	}
 
 	/**

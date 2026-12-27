@@ -189,8 +189,8 @@ public class HtmlClipImageTest
 
 	/**
 	 * A renderer with no natural size is drawn at the available area, so it must be shown at that size, whatever
-	 * the image DPI, and its raster must have that shape. As in the PDF and Graphics2D exporters, the area is not
-	 * swapped for a quarter turn: the drawing is turned and clipped by the box.
+	 * the image DPI, and its raster must have that shape. As in the other exporters, and in the other scale modes,
+	 * the area is swapped for a quarter turn, so that the turned drawing fills the box.
 	 */
 	@Test(dataProvider = "rasterCases")
 	public void rasterizedImageWithoutNaturalSize(int imageDpi, boolean embedImage, float zoomRatio, HtmlSizeUnitEnum sizeUnit, int reportDpi) throws Exception
@@ -202,7 +202,8 @@ public class HtmlClipImageTest
 	/**
 	 * @param naturalWidth the width every image must be shown at, in report pixels
 	 * @param naturalHeight the height every image must be shown at, in report pixels
-	 * @param drawnAtShownSize whether the raster must also have the shown size's shape, as the exporter drew it at that size
+	 * @param drawnAtShownSize whether the raster must also have the shown size's shape, as the exporter drew it at that size;
+	 * such an image is drawn at the available area, so for a quarter turn, its width and height are swapped
 	 */
 	private void checkRasterizedImages(Renderable renderer, double naturalWidth, double naturalHeight, boolean drawnAtShownSize,
 		int imageDpi, boolean embedImage, float zoomRatio, HtmlSizeUnitEnum sizeUnit, int reportDpi) throws Exception
@@ -258,6 +259,9 @@ public class HtmlClipImageTest
 			check(errors, label + " box left", cssLength(background.group(3), 0, scale), swapped ? (AVAILABLE_WIDTH - AVAILABLE_HEIGHT) / 2.0 : 0);
 			check(errors, label + " box top", cssLength(background.group(4), 0, scale), swapped ? (AVAILABLE_HEIGHT - AVAILABLE_WIDTH) / 2.0 : 0);
 
+			double shownWidth = drawnAtShownSize && swapped ? naturalHeight : naturalWidth;
+			double shownHeight = drawnAtShownSize && swapped ? naturalWidth : naturalHeight;
+
 			BufferedImage raster = readRaster(background.group(5), files);
 			Matcher size = Pattern.compile("background-size: ([^;\"]*)").matcher(background.group());
 			Assert.assertTrue(size.find(), label + " has no background-size");
@@ -265,11 +269,11 @@ public class HtmlClipImageTest
 			// background-size: auto (one value or two) is the raster's own size
 			double width = cssLength(values[0], raster.getWidth(), scale);
 			double height = cssLength(values.length > 1 ? values[1] : "auto", raster.getHeight(), scale);
-			check(errors, label + " width", width, naturalWidth);
-			check(errors, label + " height", height, naturalHeight);
+			check(errors, label + " width", width, shownWidth);
+			check(errors, label + " height", height, shownHeight);
 			if (drawnAtShownSize)
 			{
-				checkRasterShape(errors, label, raster, naturalWidth, naturalHeight);
+				checkRasterShape(errors, label, raster, shownWidth, shownHeight);
 			}
 		}
 		Assert.assertEquals(count, (ROTATIONS.length - 1) * H_ALIGNS.length * V_ALIGNS.length, "background images, one per rotated image");

@@ -316,6 +316,90 @@ public class Graphics2DClipImageTest
 		Assert.assertTrue(errors.isEmpty(), errors.size() + " wrong values:\n" + String.join("\n", errors));
 	}
 
+	/**
+	 * Draws the test symbol, a black rectangle with a red square in its top-left corner, into the rectangle it is given,
+	 * and records that rectangle. It has no natural size, like a draw-type chart.
+	 */
+	private static class SymbolRenderer implements Renderable, Graphics2DRenderable
+	{
+		private static final long serialVersionUID = 1L;
+
+		private static final double RED_SIZE = 9;
+
+		private final List<Rectangle2D> rectangles = new ArrayList<>();
+
+		@Override
+		public String getId()
+		{
+			return "symbol";
+		}
+
+		@Override
+		public void render(JasperReportsContext jasperReportsContext, Graphics2D grx, Rectangle2D rectangle)
+		{
+			rectangles.add((Rectangle2D)rectangle.clone());
+			grx.setColor(Color.BLACK);
+			grx.fill(rectangle);
+			grx.setColor(Color.RED);
+			grx.fill(new Rectangle2D.Double(rectangle.getX(), rectangle.getY(), RED_SIZE, RED_SIZE));
+		}
+	}
+
+	@DataProvider
+	public Object[][] allScaleImages()
+	{
+		return new Object[][] {
+			{ScaleImageEnum.CLIP},
+			{ScaleImageEnum.RETAIN_SHAPE},
+			{ScaleImageEnum.FILL_FRAME},
+		};
+	}
+
+	/**
+	 * A renderer without a natural size is drawn at the size it is shown, the available area, turned with the image:
+	 * for a quarter turn it gets the swapped area, so that the turned drawing fills the box in every scale mode,
+	 * with the red square at the corner the rotation puts the top-left corner of the drawing.
+	 */
+	@Test(dataProvider = "allScaleImages")
+	public void rendererWithoutNaturalSize(ScaleImageEnum scaleImage) throws Exception
+	{
+		int zoom = 4;
+		double halfPixel = 0.5 / zoom;
+		List<String> errors = new ArrayList<>();
+		for (RotationEnum rotation : ROTATIONS)
+		{
+			String label = scaleImage.getName() + " " + rotation.getName();
+
+			SymbolRenderer renderer = new SymbolRenderer();
+			BufferedImage page = exportSingle(renderer, scaleImage, rotation,
+				HorizontalImageAlignEnum.LEFT, VerticalImageAlignEnum.TOP, zoom);
+
+			boolean swapped = rotation == RotationEnum.LEFT || rotation == RotationEnum.RIGHT;
+			Assert.assertEquals(renderer.rectangles.size(), 1, label + " render calls");
+			Rectangle2D rectangle = renderer.rectangles.get(0);
+			check(errors, label + " rendered width", rectangle.getWidth(), swapped ? AVAILABLE_HEIGHT : AVAILABLE_WIDTH);
+			check(errors, label + " rendered height", rectangle.getHeight(), swapped ? AVAILABLE_WIDTH : AVAILABLE_HEIGHT);
+
+			Rectangle2D dark = bounds(page, zoom, Graphics2DClipImageTest::isDark);
+			Assert.assertNotNull(dark, label + " drew nothing");
+			checkWithin(errors, label + " left", dark.getMinX(), PADDING, halfPixel);
+			checkWithin(errors, label + " top", dark.getMinY(), PADDING, halfPixel);
+			checkWithin(errors, label + " right", dark.getMaxX(), PADDING + AVAILABLE_WIDTH, halfPixel);
+			checkWithin(errors, label + " bottom", dark.getMaxY(), PADDING + AVAILABLE_HEIGHT, halfPixel);
+
+			Point2D topLeft = frameToPage(rotation, 0, 0, PADDING, PADDING);
+			Point2D redCorner = frameToPage(rotation, SymbolRenderer.RED_SIZE, SymbolRenderer.RED_SIZE, PADDING, PADDING);
+			Rectangle2D red = bounds(page, zoom, Graphics2DClipImageTest::isRed);
+			Assert.assertNotNull(red, label + " drew no red square");
+			checkWithin(errors, label + " red left", red.getMinX(), Math.min(topLeft.getX(), redCorner.getX()), halfPixel);
+			checkWithin(errors, label + " red top", red.getMinY(), Math.min(topLeft.getY(), redCorner.getY()), halfPixel);
+			checkWithin(errors, label + " red right", red.getMaxX(), Math.max(topLeft.getX(), redCorner.getX()), halfPixel);
+			checkWithin(errors, label + " red bottom", red.getMaxY(), Math.max(topLeft.getY(), redCorner.getY()), halfPixel);
+		}
+
+		Assert.assertTrue(errors.isEmpty(), errors.size() + " wrong values:\n" + String.join("\n", errors));
+	}
+
 	private BufferedImage exportSingle(
 		Renderable renderer,
 		ScaleImageEnum scaleImage,

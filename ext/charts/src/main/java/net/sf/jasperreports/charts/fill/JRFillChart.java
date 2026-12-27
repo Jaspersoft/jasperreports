@@ -802,7 +802,8 @@ public class JRFillChart extends JRFillElement implements JRChart
 	{
 		JFreeChart chart = evaluateChart(evaluation);
 		
-		Rectangle2D rectangle = ChartUtil.getRenderingArea(getWidth(), getHeight(), getLineBox());
+		// the rotation the printed image gets from the chart's style
+		Rectangle2D rectangle = ChartUtil.getRenderingArea(getWidth(), getHeight(), getLineBox(), getJRTemplateImage().getRotation());
 
 		renderer = 
 			ChartUtil.getInstance(filler.getJasperReportsContext()).getChartRenderableFactory(getRenderType()).getRenderable(

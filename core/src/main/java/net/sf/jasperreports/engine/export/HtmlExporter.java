@@ -1759,7 +1759,7 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 				{
 					if (embedImage)
 					{
-						Dimension dim = getDrawnSize(dimension);
+						Dimension dim = getDrawnSize();
 
 						DataRenderable dataRenderer = null;
 						
@@ -1845,7 +1845,7 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 						HtmlResourceHandler imageHandler = getExporterOutput().getImageHandler();
 						if (imageHandler != null)
 						{
-							Dimension dim = getDrawnSize(dimension);
+							Dimension dim = getDrawnSize();
 
 							DataRenderable dataRenderer = null;
 							
@@ -1910,15 +1910,11 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 
 		/**
 		 * Returns the size a renderer that has no natural size is drawn at: the available area, swapped for a quarter
-		 * turn so that the turned drawing fills the box. For CLIP, it is the available area as it is, as in the PDF and
-		 * Graphics2D exporters, which draw such renderers at the unrotated available area and clip the turned drawing.
+		 * turn so that the turned drawing fills the box, in every scale mode, as in the other exporters.
 		 */
-		private Dimension getDrawnSize(Dimension2D dimension)
+		private Dimension getDrawnSize()
 		{
-			if (
-				(imageElement.getRotation() == RotationEnum.LEFT || imageElement.getRotation() == RotationEnum.RIGHT)
-				&& !(imageElement.getScaleImage() == ScaleImageEnum.CLIP && dimension == null)
-				)
+			if (imageElement.getRotation() == RotationEnum.LEFT || imageElement.getRotation() == RotationEnum.RIGHT)
 			{
 				return new Dimension(availableImageHeight, availableImageWidth);
 			}

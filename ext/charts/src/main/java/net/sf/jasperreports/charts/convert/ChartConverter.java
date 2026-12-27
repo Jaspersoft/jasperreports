@@ -132,7 +132,8 @@ public final class ChartConverter extends ElementConverter
 			throw new JRRuntimeException(e);
 		}
 		
-		Rectangle2D rectangle = ChartUtil.getRenderingArea(chart.getWidth(), chart.getHeight(), chart.getLineBox());
+		// the converted image is never rotated, see convert
+		Rectangle2D rectangle = ChartUtil.getRenderingArea(chart.getWidth(), chart.getHeight(), chart.getLineBox(), RotationEnum.NONE);
 
 		return 
 			ChartUtil.getInstance(reportConverter.getJasperReportsContext()).getChartRenderableFactory(renderType).getRenderable(

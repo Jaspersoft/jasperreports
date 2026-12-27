@@ -25,6 +25,7 @@ package net.sf.jasperreports.pdf;
 
 import java.awt.Graphics2D;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -47,6 +48,7 @@ import net.sf.jasperreports.engine.JasperReportsContext;
 import net.sf.jasperreports.engine.SimpleJasperReportsContext;
 import net.sf.jasperreports.engine.base.JRBasePrintImage;
 import net.sf.jasperreports.engine.base.JRBasePrintPage;
+import net.sf.jasperreports.engine.type.RotationEnum;
 import net.sf.jasperreports.engine.type.ScaleImageEnum;
 import net.sf.jasperreports.export.SimpleExporterInput;
 import net.sf.jasperreports.export.SimpleOutputStreamExporterOutput;
@@ -56,6 +58,8 @@ import net.sf.jasperreports.renderers.Renderable;
 /**
  * Tests that the PDF exporter shows a renderer without a natural size, such as a draw-type chart,
  * at the image's available area whatever the report DPI, while the renderer still draws in report pixels.
+ * For a quarter turn the renderer draws at the swapped area, so that the turned drawing fills the box
+ * in every scale mode.
  * <p>
  * Every configuration is the same physical page: a 120 x 78 pt image with 3 pt padding at 9, 9 pt,
  * so 114 x 72 pt is available to the renderer at 12, 12 pt. The report geometry is that in report pixels.
@@ -111,27 +115,31 @@ public class PdfRendererWithoutNaturalSizeTest
 		{
 			for (ScaleImageEnum scaleImage : new ScaleImageEnum[]{ScaleImageEnum.CLIP, ScaleImageEnum.RETAIN_SHAPE, ScaleImageEnum.FILL_FRAME})
 			{
-				configurations.add(new Object[]{reportDpi, scaleImage});
+				for (RotationEnum rotation : RotationEnum.values())
+				{
+					configurations.add(new Object[]{reportDpi, scaleImage, rotation});
+				}
 			}
 		}
 		return configurations.toArray(new Object[configurations.size()][]);
 	}
 
 	@Test(dataProvider = "configurations")
-	public void drawnAtAvailableArea(int reportDpi, ScaleImageEnum scaleImage) throws Exception
+	public void drawnAtAvailableArea(int reportDpi, ScaleImageEnum scaleImage, RotationEnum rotation) throws Exception
 	{
 		double pixelsPerPoint = reportDpi / 72d;
+		boolean swapped = rotation == RotationEnum.LEFT || rotation == RotationEnum.RIGHT;
 
 		RecordingRenderer renderer = new RecordingRenderer();
-		byte[] pdf = export(renderer, reportDpi, scaleImage);
+		byte[] pdf = export(renderer, reportDpi, scaleImage, rotation);
 
 		List<String> errors = new ArrayList<>();
 
-		// the renderer draws in report pixels, as for every other Graphics2D consumer
+		// the renderer draws in report pixels, as for every other Graphics2D consumer, at the area turned with the image
 		Assert.assertEquals(renderer.rectangles.size(), 1, "render calls");
 		Rectangle2D rectangle = renderer.rectangles.get(0);
-		check(errors, "rendered width in report pixels", rectangle.getWidth(), AVAILABLE_WIDTH * pixelsPerPoint);
-		check(errors, "rendered height in report pixels", rectangle.getHeight(), AVAILABLE_HEIGHT * pixelsPerPoint);
+		check(errors, "rendered width in report pixels", rectangle.getWidth(), (swapped ? AVAILABLE_HEIGHT : AVAILABLE_WIDTH) * pixelsPerPoint);
+		check(errors, "rendered height in report pixels", rectangle.getHeight(), (swapped ? AVAILABLE_WIDTH : AVAILABLE_HEIGHT) * pixelsPerPoint);
 
 		PdfReader reader = new PdfReader(pdf);
 		try
@@ -139,12 +147,12 @@ public class PdfRendererWithoutNaturalSizeTest
 			String content = new String(reader.getPageContent(1), StandardCharsets.ISO_8859_1);
 			Matcher placement = IMAGE_PLACEMENT.matcher(content);
 			Assert.assertTrue(placement.find(), "no image placement in the page content:\n" + content);
-			double scaleX = Double.parseDouble(placement.group(1));
-			double scaleY = Double.parseDouble(placement.group(4));
-			double translateX = Double.parseDouble(placement.group(5));
-			double translateY = Double.parseDouble(placement.group(6));
+			AffineTransform matrix = new AffineTransform(
+				Double.parseDouble(placement.group(1)), Double.parseDouble(placement.group(2)),
+				Double.parseDouble(placement.group(3)), Double.parseDouble(placement.group(4)),
+				Double.parseDouble(placement.group(5)), Double.parseDouble(placement.group(6))
+				);
 			String xobjectName = placement.group(7);
-			Assert.assertEquals(placement.group(2) + " " + placement.group(3), "0 0", "image placement is not a plain scale");
 			Assert.assertFalse(placement.find(), "more than one image placement in the page content:\n" + content);
 
 			PdfDictionary xobjects = reader.getPageN(1).getAsDict(PdfName.RESOURCES).getAsDict(PdfName.XOBJECT);
@@ -156,10 +164,19 @@ public class PdfRendererWithoutNaturalSizeTest
 			double templateHeight = bbox.getAsNumber(3).doubleValue();
 
 			// the image covers the available area on the page, in points from the page's top-left corner
-			check(errors, "shown left", translateX, IMAGE_POSITION + PADDING);
-			check(errors, "shown top", PAGE_HEIGHT - translateY - scaleY * templateHeight, IMAGE_POSITION + PADDING);
-			check(errors, "shown width", scaleX * templateWidth, AVAILABLE_WIDTH);
-			check(errors, "shown height", scaleY * templateHeight, AVAILABLE_HEIGHT);
+			Rectangle2D shown = matrix.createTransformedShape(new Rectangle2D.Double(0, 0, templateWidth, templateHeight)).getBounds2D();
+			check(errors, "shown left", shown.getMinX(), IMAGE_POSITION + PADDING);
+			check(errors, "shown top", PAGE_HEIGHT - shown.getMaxY(), IMAGE_POSITION + PADDING);
+			check(errors, "shown width", shown.getWidth(), AVAILABLE_WIDTH);
+			check(errors, "shown height", shown.getHeight(), AVAILABLE_HEIGHT);
+
+			// the drawing's top-left corner, the template's top-left in PDF's upward y, lands where the rotation puts it:
+			// at the box's bottom-left for Left, top-right for Right and bottom-right for UpsideDown
+			Point2D corner = matrix.transform(new Point2D.Double(0, templateHeight), null);
+			boolean right = rotation == RotationEnum.RIGHT || rotation == RotationEnum.UPSIDE_DOWN;
+			boolean bottom = rotation == RotationEnum.LEFT || rotation == RotationEnum.UPSIDE_DOWN;
+			check(errors, "drawing's top-left corner x", corner.getX(), IMAGE_POSITION + PADDING + (right ? AVAILABLE_WIDTH : 0));
+			check(errors, "drawing's top-left corner y", PAGE_HEIGHT - corner.getY(), IMAGE_POSITION + PADDING + (bottom ? AVAILABLE_HEIGHT : 0));
 
 			// and the renderer's rectangle covers the drawn template exactly, so the drawing is neither cut nor short
 			Rectangle2D drawn = renderer.transforms.get(0).createTransformedShape(rectangle).getBounds2D();
@@ -174,10 +191,10 @@ public class PdfRendererWithoutNaturalSizeTest
 		}
 
 		Assert.assertTrue(errors.isEmpty(), errors.size() + " wrong values at report DPI " + reportDpi
-			+ ", " + scaleImage.getName() + ":\n" + String.join("\n", errors));
+			+ ", " + scaleImage.getName() + ", " + rotation.getName() + ":\n" + String.join("\n", errors));
 	}
 
-	private byte[] export(Renderable renderer, int reportDpi, ScaleImageEnum scaleImage) throws JRException
+	private byte[] export(Renderable renderer, int reportDpi, ScaleImageEnum scaleImage, RotationEnum rotation) throws JRException
 	{
 		double pixelsPerPoint = reportDpi / 72d;
 
@@ -194,6 +211,7 @@ public class PdfRendererWithoutNaturalSizeTest
 		image.setHeight(toPixels(IMAGE_HEIGHT, pixelsPerPoint));
 		image.getLineBox().setPadding(toPixels(PADDING, pixelsPerPoint));
 		image.setScaleImage(scaleImage);
+		image.setRotation(rotation);
 		image.setRenderer(renderer);
 
 		JRBasePrintPage page = new JRBasePrintPage();
