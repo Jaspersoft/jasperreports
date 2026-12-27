@@ -21,35 +21,36 @@
  * You should have received a copy of the GNU Lesser General Public License
  * along with JasperReports. If not, see <https://www.gnu.org/licenses/>.
  */
-package net.sf.jasperreports.charts.util;
+package net.sf.jasperreports.renderers;
 
 import java.awt.geom.Dimension2D;
-import java.util.List;
 
 import net.sf.jasperreports.engine.JRConstants;
-import net.sf.jasperreports.engine.JRPrintImageAreaHyperlink;
 import net.sf.jasperreports.engine.JasperReportsContext;
 import net.sf.jasperreports.engine.util.SimpleDimension2D;
-import net.sf.jasperreports.renderers.DimensionRenderable;
-import net.sf.jasperreports.renderers.SimpleDataRenderer;
 
 
 /**
- * The raster of a chart rendered at fill time. Its pixel count follows the image DPI, so it states its natural size,
- * that of the chart area in 1/72 inch, rather than letting exporters take the pixel count as one.
+ * A non-lazy image resource that states its natural size, in 1/72 inch, rather than letting it be read from the
+ * resource. {@link RenderersCache#getLoadedRenderer(ResourceRenderer)} loads it into a {@link DimensionDataRenderer}
+ * with that size. Used for rasterized renderers that a JRPXML file keeps in separate files.
  *
  * @author Teodor Danciu (teodord@users.sourceforge.net)
  */
-class ImageChartRendererImpl extends SimpleDataRenderer implements DimensionRenderable
+public class DimensionResourceRenderer extends ResourceRenderer implements DimensionRenderable
 {
 	private static final long serialVersionUID = JRConstants.SERIAL_VERSION_UID;
 
 	private final double width;
 	private final double height;
 
-	ImageChartRendererImpl(byte[] data, List<JRPrintImageAreaHyperlink> areaHyperlinks, double width, double height)
+	/**
+	 * @param width the natural width, in 1/72 inch
+	 * @param height the natural height, in 1/72 inch
+	 */
+	public DimensionResourceRenderer(String resourceLocation, double width, double height)
 	{
-		super(data, areaHyperlinks);
+		super(resourceLocation, false);
 
 		this.width = width;
 		this.height = height;

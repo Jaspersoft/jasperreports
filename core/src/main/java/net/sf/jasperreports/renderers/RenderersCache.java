@@ -23,6 +23,7 @@
  */
 package net.sf.jasperreports.renderers;
 
+import java.awt.geom.Dimension2D;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -37,6 +38,7 @@ import net.sf.jasperreports.renderers.util.RendererUtil;
  */
 public class RenderersCache
 {
+	private final JasperReportsContext jasperReportsContext;
 	private final RendererUtil rendererUtil;
 	private final Map<String, Renderable> resourceRenderers;
 	private final Map<String, Renderable> wrappingDataRenderers;
@@ -47,6 +49,7 @@ public class RenderersCache
 	 */
 	public RenderersCache(JasperReportsContext jasperReportsContext)
 	{
+		this.jasperReportsContext = jasperReportsContext;
 		this.rendererUtil = RendererUtil.getInstance(jasperReportsContext);
 		this.resourceRenderers = new HashMap<>();
 		this.wrappingDataRenderers = new HashMap<>();
@@ -68,6 +71,18 @@ public class RenderersCache
 		{
 			// since we force OnErrorTypeEnum.ERROR, it is guaranteed that the method will return a DataRenderable implementation
 			loadedRenderer = rendererUtil.getNonLazyRenderable(resourceRenderer.getResourceLocation(), OnErrorTypeEnum.ERROR);
+			if (resourceRenderer instanceof DimensionRenderable)
+			{
+				// the resource states its natural size, which its data would not give, such as that of a raster whose pixel count follows an image DPI
+				Dimension2D dimension = ((DimensionRenderable)resourceRenderer).getDimension(jasperReportsContext);
+				loadedRenderer = 
+					new DimensionDataRenderer(
+						((DataRenderable)loadedRenderer).getData(jasperReportsContext), 
+						null, 
+						dimension.getWidth(), 
+						dimension.getHeight()
+						);
+			}
 			resourceRenderers.put(resourceRendererId, loadedRenderer);
 		}
 		

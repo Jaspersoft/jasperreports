@@ -37,6 +37,8 @@ import net.sf.jasperreports.engine.type.RotationEnum;
 import net.sf.jasperreports.engine.type.ScaleImageEnum;
 import net.sf.jasperreports.engine.type.VerticalImageAlignEnum;
 import net.sf.jasperreports.engine.xml.JRXmlConstants;
+import net.sf.jasperreports.renderers.DimensionDataRenderer;
+import net.sf.jasperreports.renderers.DimensionResourceRenderer;
 import net.sf.jasperreports.renderers.Renderable;
 import net.sf.jasperreports.renderers.ResourceRenderer;
 import net.sf.jasperreports.renderers.SimpleDataRenderer;
@@ -109,6 +111,10 @@ public class ImageLoader
 	{
   		Boolean embeddedAttribute = xmlLoader.getBooleanAttribute(JRXmlConstants.ATTRIBUTE_isEmbedded);
   		boolean embedded = embeddedAttribute != null ? embeddedAttribute : false;
+  		// the natural size of a rasterized renderer, which the pixel count of the written image does not give
+  		Double naturalWidth = xmlLoader.getAttribute(JRXmlConstants.ATTRIBUTE_naturalWidth, Double::valueOf);
+  		Double naturalHeight = xmlLoader.getAttribute(JRXmlConstants.ATTRIBUTE_naturalHeight, Double::valueOf);
+  		boolean hasNaturalSize = naturalWidth != null && naturalHeight != null;
   		String imageSource = xmlLoader.loadText(true);
   		
 		Renderable renderable = null;
@@ -127,7 +133,10 @@ public class ImageLoader
 					
 					Base64Util.decode(bais, baos);
 					
-					renderable = SimpleDataRenderer.getInstance(baos.toByteArray());//, JRImage.ON_ERROR_TYPE_ERROR));
+					renderable = 
+						hasNaturalSize
+						? new DimensionDataRenderer(baos.toByteArray(), null, naturalWidth, naturalHeight)
+						: SimpleDataRenderer.getInstance(baos.toByteArray());//, JRImage.ON_ERROR_TYPE_ERROR));
 				}
 				catch (Exception e)
 				{
@@ -136,7 +145,10 @@ public class ImageLoader
 			}
 			else
 			{
-				renderable = ResourceRenderer.getInstance(imageSource, false);
+				renderable = 
+					hasNaturalSize && imageSource != null
+					? new DimensionResourceRenderer(imageSource, naturalWidth, naturalHeight)
+					: ResourceRenderer.getInstance(imageSource, false);
 			}
 		}
 

@@ -38,6 +38,7 @@ import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.JasperReportsContext;
 import net.sf.jasperreports.engine.type.ImageTypeEnum;
 import net.sf.jasperreports.engine.util.JRImageLoader;
+import net.sf.jasperreports.renderers.DimensionDataRenderer;
 import net.sf.jasperreports.renderers.Renderable;
 
 
@@ -96,7 +97,7 @@ public class ImageChartRendererFactory extends AbstractChartRenderableFactory
 		try
 		{
 			return
-				new ImageChartRendererImpl(
+				new DimensionDataRenderer(
 					JRImageLoader.getInstance(jasperReportsContext).loadBytesFromAwtImage(bi, ImageTypeEnum.PNG),
 					areaHyperlinks,
 					chartArea.getWidth(),

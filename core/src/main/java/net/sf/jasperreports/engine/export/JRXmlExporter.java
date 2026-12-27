@@ -29,6 +29,7 @@
 package net.sf.jasperreports.engine.export;
 
 import java.awt.Dimension;
+import java.awt.geom.Dimension2D;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -84,11 +85,14 @@ import net.sf.jasperreports.engine.type.LineDirectionEnum;
 import net.sf.jasperreports.engine.type.ModeEnum;
 import net.sf.jasperreports.engine.type.OnErrorTypeEnum;
 import net.sf.jasperreports.engine.type.OrientationEnum;
+import net.sf.jasperreports.engine.type.RotationEnum;
 import net.sf.jasperreports.engine.type.RunDirectionEnum;
 import net.sf.jasperreports.engine.type.VerticalTextAlignEnum;
+import net.sf.jasperreports.engine.util.ImageUtil;
 import net.sf.jasperreports.engine.util.JRStringUtil;
 import net.sf.jasperreports.engine.util.JRValueStringUtils;
 import net.sf.jasperreports.engine.util.JRXmlWriteHelper;
+import net.sf.jasperreports.engine.util.SimpleDimension2D;
 import net.sf.jasperreports.engine.util.VersionComparator;
 import net.sf.jasperreports.engine.util.XmlNamespace;
 import net.sf.jasperreports.engine.xml.JRXmlConstants;
@@ -99,6 +103,7 @@ import net.sf.jasperreports.export.ReportExportConfiguration;
 import net.sf.jasperreports.export.XmlExporterOutput;
 import net.sf.jasperreports.properties.PropertyConstants;
 import net.sf.jasperreports.renderers.DataRenderable;
+import net.sf.jasperreports.renderers.DimensionRenderable;
 import net.sf.jasperreports.renderers.Renderable;
 import net.sf.jasperreports.renderers.RenderersCache;
 import net.sf.jasperreports.renderers.ResourceRenderer;
@@ -237,6 +242,8 @@ public class JRXmlExporter extends JRAbstractExporter<ReportExportConfiguration,
 	 *
 	 */
 	protected boolean isEmbeddingImages = true;
+
+	private int reportDpi;
 
 	/**
 	 * 
@@ -438,6 +445,7 @@ public class JRXmlExporter extends JRAbstractExporter<ReportExportConfiguration,
 				checkInterrupted();
 				
 				page = pages.get(i);
+				reportDpi = jasperPrint.getPageFormat(i).getDpi();
 	
 				/*   */
 				exportPage(page);
@@ -887,6 +895,8 @@ public class JRXmlExporter extends JRAbstractExporter<ReportExportConfiguration,
 					renderer = imageRenderersCache.getLoadedRenderer((ResourceRenderer)renderer);
 				}
 
+				exportNaturalSize(image, renderer);
+
 				if (
 					!isEmbeddingImages //we do not cache imageSource for embedded images because it is too big
 					&& renderer instanceof DataRenderable //we do not cache imagePath for non-data renderers because they render width different width/height each time
@@ -902,10 +912,7 @@ public class JRXmlExporter extends JRAbstractExporter<ReportExportConfiguration,
 						DataRenderable dataRenderer = 
 							getRendererUtil().getDataRenderable(
 								renderer,
-								new Dimension(
-									Math.max(image.getWidth() - image.getLineBox().getLeftPadding() - image.getLineBox().getRightPadding(), 0), 
-									Math.max(image.getHeight() - image.getLineBox().getTopPadding() - image.getLineBox().getBottomPadding(), 0)
-									),
+								getDrawnSize(image),
 								ModeEnum.OPAQUE == image.getMode() ? image.getBackcolor() : null
 								);
 							
@@ -936,10 +943,7 @@ public class JRXmlExporter extends JRAbstractExporter<ReportExportConfiguration,
 							DataRenderable dataRenderer = 
 								getRendererUtil().getDataRenderable(
 									renderer,
-									new Dimension(
-										Math.max(image.getWidth() - image.getLineBox().getLeftPadding() - image.getLineBox().getRightPadding(), 0), 
-										Math.max(image.getHeight() - image.getLineBox().getTopPadding() - image.getLineBox().getBottomPadding(), 0)
-										),
+									getDrawnSize(image),
 									ModeEnum.OPAQUE == image.getMode() ? image.getBackcolor() : null
 									);
 
@@ -969,6 +973,57 @@ public class JRXmlExporter extends JRAbstractExporter<ReportExportConfiguration,
 		}
 		
 		xmlWriter.closeElement();
+	}
+
+
+	/**
+	 * Writes the natural size of an image whose data will not give it: a renderer rasterized for the export, or data
+	 * that states a natural size of its own, such as a raster whose pixel count follows an image DPI.
+	 * The natural size of any other data renderer is read from its data on reload.
+	 */
+	private void exportNaturalSize(JRPrintImage image, Renderable renderer) throws JRException
+	{
+		boolean isDataRenderer = renderer instanceof DataRenderable;
+		if (isDataRenderer && !(renderer instanceof DimensionRenderable))
+		{
+			return;
+		}
+		
+		Dimension2D naturalSize = 
+			renderer instanceof DimensionRenderable 
+			? ((DimensionRenderable)renderer).getDimension(jasperReportsContext) 
+			: null;
+		if (naturalSize == null && !isDataRenderer)
+		{
+			// a renderer without a natural size is rasterized at the drawn size, in report pixels
+			Dimension drawnSize = getDrawnSize(image);
+			double scale = ImageUtil.getNaturalSizeScale(reportDpi);
+			naturalSize = new SimpleDimension2D(drawnSize.getWidth() / scale, drawnSize.getHeight() / scale);
+		}
+		
+		if (naturalSize != null)
+		{
+			xmlWriter.addAttribute(JRXmlConstants.ATTRIBUTE_naturalWidth, naturalSize.getWidth());
+			xmlWriter.addAttribute(JRXmlConstants.ATTRIBUTE_naturalHeight, naturalSize.getHeight());
+		}
+	}
+
+
+	/**
+	 * The area a renderer without a natural size is drawn in, in report pixels: the available area, turned for
+	 * LEFT and RIGHT rotations, as the other exporters draw it.
+	 */
+	private Dimension getDrawnSize(JRPrintImage image)
+	{
+		int availableImageWidth = Math.max(image.getWidth() - image.getLineBox().getLeftPadding() - image.getLineBox().getRightPadding(), 0);
+		int availableImageHeight = Math.max(image.getHeight() - image.getLineBox().getTopPadding() - image.getLineBox().getBottomPadding(), 0);
+		
+		if (image.getRotation() == RotationEnum.LEFT || image.getRotation() == RotationEnum.RIGHT)
+		{
+			return new Dimension(availableImageHeight, availableImageWidth);
+		}
+		
+		return new Dimension(availableImageWidth, availableImageHeight);
 	}
 
 

@@ -613,6 +613,8 @@ public final class JRXmlConstants
 	 * JRPrintImageSourceFactory associated constants
 	 */
 	public static final String ATTRIBUTE_isEmbedded = "isEmbedded";
+	public static final String ATTRIBUTE_naturalWidth = "naturalWidth";
+	public static final String ATTRIBUTE_naturalHeight = "naturalHeight";
 
 	/**
 	 * JRPrintTextFactory associated constants
