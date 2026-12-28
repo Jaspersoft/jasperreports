@@ -63,6 +63,8 @@ public class HtmlEditorKitMarkupProcessor extends EditorKitMarkupProcessor
 	private boolean breaksFlow = false;
 	private boolean suppressBreaksFlow = false;
 	private int rootEndOffset;
+	private int skippedNewlineCount;
+	private boolean styledTextEndsWithNewline;
 
 	private Stack<StyledTextListInfo> htmlListStack;
 	private boolean insideLi;
@@ -95,6 +97,8 @@ public class HtmlEditorKitMarkupProcessor extends EditorKitMarkupProcessor
 			breaksFlow = false;
 			suppressBreaksFlow = false;
 			rootEndOffset = 0;
+			skippedNewlineCount = 0;
+			styledTextEndsWithNewline = false;
 
 			htmlListStack = new Stack<>();
 			insideLi = false;
@@ -275,16 +279,37 @@ public class HtmlEditorKitMarkupProcessor extends EditorKitMarkupProcessor
 						}
 					}
 					
-					if (
-						chunk != null
-						&& !"\n".equals(chunk) 
-						)
+					if ("\n".equals(chunk))
+					{
+						// a lone newline chunk is not appended, but it still
+						// separates lines, e.g. a blank line inside <pre>
+						skippedNewlineCount++;
+					}
+					else if (chunk != null)
 					{
 						if (bodyOccurred && !isFirstContentTag && breaksFlow && !suppressBreaksFlow)
 						{
-							styledText.append("\n");
-							resizeRuns(styledText.getRuns(), styledText.length(), 1);
+							// the previous chunk may already end with a newline,
+							// e.g. a <pre> line, in which case the flow break
+							// would add a spurious blank line; skipped newline
+							// chunks, on the other hand, are blank lines that
+							// have not been appended yet
+							int newlineCount = skippedNewlineCount;
+							if (!styledTextEndsWithNewline)
+							{
+								newlineCount = Math.max(newlineCount, 1);
+							}
+							for (int j = 0; j < newlineCount; j++)
+							{
+								styledText.append("\n");
+							}
+							if (newlineCount > 0)
+							{
+								resizeRuns(styledText.getRuns(), styledText.length(), newlineCount);
+								styledTextEndsWithNewline = true;
+							}
 						}
+						skippedNewlineCount = 0;
 
 						isFirstContentTag = false;
 						breaksFlow = false;
@@ -296,6 +321,10 @@ public class HtmlEditorKitMarkupProcessor extends EditorKitMarkupProcessor
 						int startIndex = styledText.length();
 
 						styledText.append(chunk);
+						if (chunk.length() > 0)
+						{
+							styledTextEndsWithNewline = chunk.endsWith("\n");
+						}
 						
 						Map<Attribute,Object> styleAttributes = getAttributes(element.getAttributes());
 
