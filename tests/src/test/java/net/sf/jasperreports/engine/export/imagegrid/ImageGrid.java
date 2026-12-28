@@ -68,6 +68,7 @@ import net.sf.jasperreports.engine.SimpleJasperReportsContext;
 import net.sf.jasperreports.engine.base.JRBaseLineBox;
 import net.sf.jasperreports.engine.base.JRBasePrintImage;
 import net.sf.jasperreports.engine.base.JRBasePrintPage;
+import net.sf.jasperreports.engine.export.ExcelAbstractExporter;
 import net.sf.jasperreports.engine.type.HorizontalImageAlignEnum;
 import net.sf.jasperreports.engine.type.RotationEnum;
 import net.sf.jasperreports.engine.type.ScaleImageEnum;
@@ -130,6 +131,10 @@ public final class ImageGrid
 	private static final double[] ALIGN_FACTORS = {0, 0.5, 1};
 
 	public static final int ROWS = SCALES.length * ROTATIONS.length;
+	/**
+	 * The column names the metadata exporters take, one per grid column: each element has the one of its column.
+	 */
+	static final String[] COLUMN_NAMES = {"c0", "c1", "c2"};
 	public static final int COLUMNS = H_ALIGNS.length;
 	public static final double PAGE_WIDTH = 2 * MARGIN + COLUMNS * BOX_WIDTH + (COLUMNS - 1) * GAP;
 	public static final double PAGE_HEIGHT = 2 * MARGIN + ROWS * BOX_HEIGHT + (ROWS - 1) * GAP;
@@ -615,14 +620,15 @@ public final class ImageGrid
 	}
 
 	/**
-	 * Fails with every wrong cell, or with the first ones when there are many.
+	 * Fails with every error, or with the first ones when there are many: the cells that are wrong, and what the test
+	 * could not read or place in a cell.
 	 */
 	public static void assertNoErrors(String exporter, Configuration configuration, List<String> errors)
 	{
 		if (!errors.isEmpty())
 		{
 			int shown = Math.min(errors.size(), 40);
-			throw new AssertionError(errors.size() + " of " + CELLS.size() + " cells wrong in " + exporter + " at " + configuration
+			throw new AssertionError(errors.size() + " errors in " + exporter + " at " + configuration + ", " + CELLS.size() + " cells checked"
 				+ (shown < errors.size() ? ", the first " + shown : "") + ":\n" + String.join("\n", errors.subList(0, shown)));
 		}
 	}
@@ -710,6 +716,7 @@ public final class ImageGrid
 				image.setHorizontalImageAlign(cell.getHorizontalAlign());
 				image.setVerticalImageAlign(cell.getVerticalAlign());
 				image.setUsingCache(false);
+				image.getPropertiesMap().setProperty(ExcelAbstractExporter.PROPERTY_COLUMN_NAME, COLUMN_NAMES[cell.getColumn()]);
 				Renderable renderer = shared;
 				if (source.isChart())
 				{

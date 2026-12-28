@@ -93,6 +93,19 @@
 			<scope>test</scope>
 		</dependency>
 		<dependency>
+			<!-- the xls exporters of the image grid tests -->
+			<groupId>net.sf.jasperreports</groupId>
+			<artifactId>jasperreports-excel-poi</artifactId>
+			<version>${revision}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.apache.poi</groupId>
+			<artifactId>poi</artifactId>
+			<version>${poi.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
 			<!-- decodes the barcodes drawn by the okapi tests -->
 			<groupId>com.google.zxing</groupId>
 			<artifactId>core</artifactId>
