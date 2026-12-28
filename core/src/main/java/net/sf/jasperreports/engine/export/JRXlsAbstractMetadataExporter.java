@@ -245,6 +245,43 @@ public abstract class JRXlsAbstractMetadataExporter<RC extends XlsMetadataReport
 	}
 
 	/**
+	 * Applies the freeze edges of an exported element to the sheet's freeze pane, at the row the element was
+	 * exported to and its column. Called for each element that is not a frame, including the elements of frames.
+	 */
+	protected void updateFreezePane(JRPrintElement element)
+	{
+		String rowFreeze = getPropertiesUtil().getProperty(element, PROPERTY_FREEZE_ROW_EDGE);
+		
+		if (rowFreeze != null)
+		{
+			sheetInfo.setElementRowFreezeIndex(
+				CellEdgeEnum.BOTTOM.getName().equals(rowFreeze) 
+					? rowIndex + 1
+					: rowIndex
+					);
+		}
+		
+		String columnFreeze = getPropertiesUtil().getProperty(element, PROPERTY_FREEZE_COLUMN_EDGE);
+		// an element without a configured column is not exported, so its column edge has no column to refer to
+		Integer columnIndex = columnNamesMap.get(element.getPropertiesMap().getProperty(PROPERTY_COLUMN_NAME));
+		
+		if (columnFreeze != null && columnIndex != null)
+		{
+			sheetInfo.setElementColumnFreezeIndex(
+				CellEdgeEnum.RIGHT.getName().equals(columnFreeze) 
+					? columnIndex + 1
+					: columnIndex
+					);
+		}
+
+		if (rowFreeze != null || columnFreeze != null)
+		{
+			// the pane takes both axes, so the one the element leaves unset keeps its value
+			setFreezePane(sheetInfo.rowFreezeIndex, sheetInfo.columnFreezeIndex);
+		}
+	}
+
+	/**
 	 * 
 	 */
 	protected int exportPage(JRPrintPage page) throws JRException
@@ -294,29 +331,11 @@ public abstract class JRXlsAbstractMetadataExporter<RC extends XlsMetadataReport
 				exportGenericElement((JRGenericPrintElement) element);
 			}
 			
-			String currentColumnName = element.getPropertiesMap().getProperty(PROPERTY_COLUMN_NAME);
-			
-			String rowFreeze = getPropertiesUtil().getProperty(element, PROPERTY_FREEZE_ROW_EDGE);
-			
-			int rowFreezeIndex = rowFreeze == null 
-				? -1 
-				: (CellEdgeEnum.BOTTOM.getName().equals(rowFreeze) 
-						? rowIndex + 1
-						: rowIndex
-						);
-			
-			String columnFreeze = getPropertiesUtil().getProperty(element, PROPERTY_FREEZE_COLUMN_EDGE);
-				
-			int columnFreezeIndex = columnFreeze == null 
-				? -1 
-				: (CellEdgeEnum.RIGHT.getName().equals(columnFreeze) 
-						? columnNamesMap.get(currentColumnName) + 1
-						: columnNamesMap.get(currentColumnName)
-						);
-
-			if (rowFreezeIndex > 0 || columnFreezeIndex > 0)
+			// frames have their elements' edges applied as they are exported, as the grid exporters lay frames out
+			// deep and do not read a frame's own edges
+			if (!(element instanceof JRPrintFrame))
 			{
-				setFreezePane(rowFreezeIndex, columnFreezeIndex);
+				updateFreezePane(element);
 			}
 			
 		}
@@ -413,7 +432,8 @@ public abstract class JRXlsAbstractMetadataExporter<RC extends XlsMetadataReport
 	{
 		SheetInfo sheetInfo = new SheetInfo();
 		sheetInfo.sheetName = getSheetName(name);
-		sheetInfo.rowFreezeIndex = configuration.getFreezeRow() == null ? -1 : configuration.getFreezeRow(); 
+		// the configured freeze row is the first unlocked row, numbered from 1, as in the grid exporters
+		sheetInfo.rowFreezeIndex = configuration.getFreezeRow() == null ? -1 : Math.max(0, configuration.getFreezeRow() - 1); 
 		sheetInfo.columnFreezeIndex = configuration.getFreezeColumn() == null ? -1 : getColumnIndex(configuration.getFreezeColumn()); 
 		sheetInfo.ignoreCellBackground = configuration.isIgnoreCellBackground();
 		sheetInfo.ignoreCellBorder = configuration.isIgnoreCellBorder();

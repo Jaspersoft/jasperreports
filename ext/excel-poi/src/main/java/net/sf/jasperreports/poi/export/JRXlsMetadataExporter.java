@@ -1860,6 +1860,9 @@ public class JRXlsMetadataExporter extends JRXlsAbstractMetadataExporter<XlsMeta
 			} else if (element instanceof JRGenericPrintElement) {
 				exportGenericElement((JRGenericPrintElement) element);
 			}
+			if (!(element instanceof JRPrintFrame)) {
+				updateFreezePane((JRPrintElement) element);
+			}
 		}
 	}
 

@@ -150,6 +150,7 @@ public abstract class ExcelAbstractExporter<RC extends XlsReportConfiguration, C
 	 * <li><code>Top</code> - The current row is the first unlocked row in the sheet. All rows above are 'frozen'.</li>
 	 * <li><code>Bottom</code> - The current row is the last 'frozen' row in the sheet. All rows below are unlocked.</li>
 	 * </ul>
+	 * If several elements in a sheet set it, the edge furthest down wins.
 	 */
 	@Property(
 			category = PropertyConstants.CATEGORY_EXPORT,
@@ -161,12 +162,13 @@ public abstract class ExcelAbstractExporter<RC extends XlsReportConfiguration, C
 	
 	/**
 	 * This property indicates the vertical edge of the freeze pane, relative to the current cell. If set, it overrides the 
-	 * PROPERTY_FREEZE_COLUMN and PROPERTY_FREEZE_SHEET_COLUMNS values.
+	 * PROPERTY_FREEZE_COLUMN value.
 	 * Allowed values are:
 	 * <ul>
 	 * <li><code>Left</code> - The current column is the first unlocked column in the sheet. All columns to the left are 'frozen'.</li>
 	 * <li><code>Right</code> - The current column is the last 'frozen' column in the sheet. All columns to the right are unlocked.</li>
 	 * </ul>
+	 * If several elements in a sheet set it, the edge furthest right wins.
 	 */
 	@Property(
 			category = PropertyConstants.CATEGORY_EXPORT,

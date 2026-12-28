@@ -257,6 +257,37 @@ public abstract class JRXlsAbstractExporter<RC extends XlsReportConfiguration, C
 		public Float columnWidthRatio;
 		public SheetPrintSettings printSettings;
 		
+		private boolean elementLevelColumnFreeze;
+		private boolean elementLevelRowFreeze;
+		
+		/**
+		 * Applies a freeze column edge set by an element of the sheet. The first one replaces the configured
+		 * freeze column, and of several, the one furthest right wins. An edge at the first column freezes
+		 * nothing and is ignored.
+		 */
+		public void setElementColumnFreezeIndex(int columnFreezeIndex)
+		{
+			if (columnFreezeIndex > 0 && (!elementLevelColumnFreeze || columnFreezeIndex > this.columnFreezeIndex))
+			{
+				this.columnFreezeIndex = Math.max(0, columnFreezeIndex);
+				elementLevelColumnFreeze = true;
+			}
+		}
+		
+		/**
+		 * Applies a freeze row edge set by an element of the sheet. The first one replaces the configured
+		 * freeze row, and of several, the one furthest down wins. An edge at the first row freezes
+		 * nothing and is ignored.
+		 */
+		public void setElementRowFreezeIndex(int rowFreezeIndex)
+		{
+			if (rowFreezeIndex > 0 && (!elementLevelRowFreeze || rowFreezeIndex > this.rowFreezeIndex))
+			{
+				this.rowFreezeIndex = Math.max(0, rowFreezeIndex);
+				elementLevelRowFreeze = true;
+			}
+		}
+		
 		public class SheetPrintSettings implements PrintPageFormat
 		{
 
@@ -872,7 +903,6 @@ public abstract class JRXlsAbstractExporter<RC extends XlsReportConfiguration, C
 		sheetInfo.ignoreCellBackground = configuration.isIgnoreCellBackground();
 		sheetInfo.whitePageBackground = configuration.isWhitePageBackground();
 		sheetInfo.ignoreCellBorder = configuration.isIgnoreCellBorder();
-		boolean elementLevelRowFreeze = false, elementLevelColumnFreeze = false;
 		sheetInfo.rowFreezeIndex = configuration.getFreezeRow() == null
 			? -1
 			: Math.max(0, configuration.getFreezeRow() - 1);
@@ -959,16 +989,14 @@ public abstract class JRXlsAbstractExporter<RC extends XlsReportConfiguration, C
 								? pageScale 
 								: configuration.getPageScale();
 				Integer freezeColumn = (Integer)yCut.getProperty(PROPERTY_FREEZE_COLUMN_EDGE);
-				if (freezeColumn != null && (!elementLevelColumnFreeze || freezeColumn > sheetInfo.columnFreezeIndex))
+				if (freezeColumn != null)
 				{
-					sheetInfo.columnFreezeIndex = Math.max(0, freezeColumn);
-					elementLevelColumnFreeze = true;
+					sheetInfo.setElementColumnFreezeIndex(freezeColumn);
 				}
 				Integer freezeRow = (Integer)yCut.getProperty(PROPERTY_FREEZE_ROW_EDGE);
-				if (freezeRow != null && (!elementLevelRowFreeze || freezeRow > sheetInfo.rowFreezeIndex))
+				if (freezeRow != null)
 				{
-					sheetInfo.rowFreezeIndex = Math.max(0, freezeRow);
-					elementLevelRowFreeze = true;
+					sheetInfo.setElementRowFreezeIndex(freezeRow);
 				}
 				sheetInfo.sheetPageScale = (isValidScale(pageScale))
 								? pageScale 

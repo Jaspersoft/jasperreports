@@ -98,6 +98,7 @@ import net.sf.jasperreports.engine.type.RotationEnum;
 import net.sf.jasperreports.engine.type.ScaleImageEnum;
 import net.sf.jasperreports.engine.util.DefaultFormatFactory;
 import net.sf.jasperreports.engine.util.FileBufferedOutputStream;
+import net.sf.jasperreports.engine.util.FileBufferedWriter;
 import net.sf.jasperreports.engine.util.ImageUtil;
 import net.sf.jasperreports.engine.util.JRDataUtils;
 import net.sf.jasperreports.engine.util.JRPenUtil;
@@ -198,6 +199,14 @@ public class XlsxMetadataExporter extends ExcelAbstractExporter<XlsxMetadataRepo
 	protected PrintPageFormat oldPageFormat;
 	
 	protected Integer currentSheetPageScale;	
+
+	/**
+	 * The sheet's header holds its freeze pane, which elements can set, so the sheet's data is buffered
+	 * and written after the header when the sheet is closed.
+	 */
+	private Writer sheetWriter;
+	private FileBufferedWriter sheetDataWriter;
+	private XlsxMetadataReportConfiguration sheetConfiguration;
 	
 	protected Integer currentSheetFirstPageNumber;		
 
@@ -362,6 +371,9 @@ public class XlsxMetadataExporter extends ExcelAbstractExporter<XlsxMetadataRepo
 				}
 				else
 				{
+					// the sheet of the previous report is closed before the page format and sheet info change
+					closeSheet();
+					
 					pageFormat = jasperPrint.getPageFormat(startPageIndex);
 					
 					// Create the sheet before looping.
@@ -495,25 +507,25 @@ public class XlsxMetadataExporter extends ExcelAbstractExporter<XlsxMetadataRepo
 					}
 					exportElement(element, style);
 
-					String currentColumnName = element.getPropertiesMap().getProperty(PROPERTY_COLUMN_NAME);
-
 					String rowFreeze = getPropertiesUtil().getProperty(element, PROPERTY_FREEZE_ROW_EDGE);
 
-					int rowFreezeIndex = rowFreeze == null 
-							? -1
-							: (CellEdgeEnum.BOTTOM.getName().equals(rowFreeze) ? rowIndex + 1 : rowIndex);
+					// the pane is written with the sheet header when the sheet is closed
+					if (rowFreeze != null)
+					{
+						sheetInfo.setElementRowFreezeIndex(
+							CellEdgeEnum.BOTTOM.getName().equals(rowFreeze) ? rowIndex + 1 : rowIndex);
+					}
 
 					String columnFreeze = getPropertiesUtil().getProperty(element, PROPERTY_FREEZE_COLUMN_EDGE);
+					// an element without a configured column is not exported, so its column edge has no column to refer to
+					Integer columnIndex = columnNamesMap.get(element.getPropertiesMap().getProperty(PROPERTY_COLUMN_NAME));
 
-					int columnFreezeIndex = columnFreeze == null 
-							? -1
-							: (CellEdgeEnum.RIGHT.getName().equals(columnFreeze) 
-									? columnNamesMap.get(currentColumnName) + 1
-									: columnNamesMap.get(currentColumnName));
-
-					if (rowFreezeIndex > 0 || columnFreezeIndex > 0) 
+					if (columnFreeze != null && columnIndex != null)
 					{
-						setFreezePane(rowFreezeIndex, columnFreezeIndex);
+						sheetInfo.setElementColumnFreezeIndex(
+							CellEdgeEnum.RIGHT.getName().equals(columnFreeze) 
+									? columnIndex + 1
+									: columnIndex);
 					}
 				}
 			} 
@@ -851,11 +863,13 @@ public class XlsxMetadataExporter extends ExcelAbstractExporter<XlsxMetadataRepo
 		sheetRelsHelper = new XlsxSheetRelsHelper(jasperReportsContext, sheetRelsWriter);
 
 		ExportZipEntry sheetEntry = xlsxZip.addSheet(sheetIndex + 1);
-		Writer sheetWriter = sheetEntry.getWriter();
+		sheetWriter = sheetEntry.getWriter();
+		sheetDataWriter = new FileBufferedWriter();
+		sheetConfiguration = configuration;
 		sheetHelper = 
 			new XlsxSheetHelper(
 				jasperReportsContext,
-				sheetWriter, 
+				sheetDataWriter, 
 				sheetRelsHelper,
 				configuration,
 				reportDpi
@@ -869,12 +883,23 @@ public class XlsxMetadataExporter extends ExcelAbstractExporter<XlsxMetadataRepo
 		Writer drawingWriter = drawingEntry.getWriter();
 		drawingHelper = new XlsxDrawingHelper(jasperReportsContext, drawingWriter, drawingRelsHelper);
 		
-		cellHelper = new XlsxCellHelper(jasperReportsContext, sheetWriter, styleHelper);
+		cellHelper = new XlsxCellHelper(jasperReportsContext, sheetDataWriter, styleHelper);
 		
+		sheetRelsHelper.exportHeader(sheetIndex + 1);
+		drawingHelper.exportHeader();
+		drawingRelsHelper.exportHeader();
+	}
+
+
+	/**
+	 * Writes the sheet header, followed by the sheet data buffered so far.
+	 */
+	private void exportSheetHeaderAndData()
+	{
 		boolean showGridlines = true;
 		if (sheetInfo.sheetShowGridlines == null)
 		{
-			Boolean documentShowGridlines = configuration.isShowGridLines();
+			Boolean documentShowGridlines = sheetConfiguration.isShowGridLines();
 			if (documentShowGridlines != null)
 			{
 				showGridlines = documentShowGridlines;
@@ -884,7 +909,15 @@ public class XlsxMetadataExporter extends ExcelAbstractExporter<XlsxMetadataRepo
 		{
 			showGridlines = sheetInfo.sheetShowGridlines;
 		}
-		sheetHelper.exportHeader(
+		XlsxSheetHelper sheetHeaderHelper = 
+			new XlsxSheetHelper(
+				jasperReportsContext,
+				sheetWriter, 
+				sheetRelsHelper,
+				sheetConfiguration,
+				reportDpi
+				);
+		sheetHeaderHelper.exportHeader(
 				showGridlines, 
 				(sheetInfo.sheetPageScale == null ? 0 : sheetInfo.sheetPageScale), 
 				sheetInfo.rowFreezeIndex, 
@@ -892,9 +925,9 @@ public class XlsxMetadataExporter extends ExcelAbstractExporter<XlsxMetadataRepo
 				maxColumnIndex,
 				jasperPrint, 
 				sheetInfo.tabColor);
-		sheetRelsHelper.exportHeader(sheetIndex + 1);
-		drawingHelper.exportHeader();
-		drawingRelsHelper.exportHeader();
+		sheetDataWriter.writeData(sheetWriter);
+		sheetDataWriter.dispose();
+		sheetHeaderHelper.close();
 	}
 
 
@@ -912,7 +945,8 @@ public class XlsxMetadataExporter extends ExcelAbstractExporter<XlsxMetadataRepo
 //				rowSpanStartIndexesMap.put(columnName, 0);
 //			}
 
-			XlsxMetadataReportConfiguration configuration = getCurrentItemConfiguration();
+			// the configuration of the report the sheet was created for, as the next report's may be current already
+			XlsxMetadataReportConfiguration configuration = sheetConfiguration;
 			
 			boolean isIgnorePageMargins = configuration.isIgnorePageMargins();
 			String password = configuration.getPassword();
@@ -974,6 +1008,7 @@ public class XlsxMetadataExporter extends ExcelAbstractExporter<XlsxMetadataRepo
 				definedNames.append("<definedName name=\"_xlnm._FilterDatabase\" localSheetId=\"" + index + "\">'" + JRStringUtil.xmlEncode(currentSheetName) +"'!"+sheetAutoFilter+"</definedName>\n");
 			}
 			sheetHelper.close();
+			exportSheetHeaderAndData();
 
 			sheetRelsHelper.exportFooter();
 			sheetRelsHelper.close();
@@ -983,6 +1018,9 @@ public class XlsxMetadataExporter extends ExcelAbstractExporter<XlsxMetadataRepo
 
 			drawingRelsHelper.exportFooter();
 			drawingRelsHelper.close();
+			
+			// closed sheets are not closed again
+			sheetHelper = null;
 		}
 	}
 
@@ -2325,7 +2363,7 @@ public class XlsxMetadataExporter extends ExcelAbstractExporter<XlsxMetadataRepo
 	@Override
 	protected void setFreezePane(int rowIndex, int colIndex)
 	{
-		//nothing to do here
+		//nothing to do here; the pane is written with the sheet header, in closeSheet()
 	}
 
 	@Override
@@ -2432,7 +2470,8 @@ public class XlsxMetadataExporter extends ExcelAbstractExporter<XlsxMetadataRepo
 		}
 		else
 		{
-			sheetInfo.rowFreezeIndex = configuration.getFreezeRow() == null ? -1 : configuration.getFreezeRow(); 
+			// the configured freeze row is the first unlocked row, numbered from 1, as in the grid exporters
+			sheetInfo.rowFreezeIndex = configuration.getFreezeRow() == null ? -1 : Math.max(0, configuration.getFreezeRow() - 1); 
 			sheetInfo.columnFreezeIndex = configuration.getFreezeColumn() == null ? -1 : getColumnIndex(configuration.getFreezeColumn()); 
 			sheetInfo.ignoreCellBackground = configuration.isIgnoreCellBackground();
 			sheetInfo.ignoreCellBorder = configuration.isIgnoreCellBorder();
