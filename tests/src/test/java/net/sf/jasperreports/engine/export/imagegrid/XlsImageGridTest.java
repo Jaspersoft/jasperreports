@@ -51,7 +51,9 @@ import net.sf.jasperreports.engine.export.imagegrid.XlsxImageGridTest.Placement;
 import net.sf.jasperreports.engine.export.imagegrid.XlsxImageGridTest.SheetLayout;
 import net.sf.jasperreports.export.SimpleExporterInput;
 import net.sf.jasperreports.export.SimpleOutputStreamExporterOutput;
+import net.sf.jasperreports.export.SimpleXlsMetadataReportConfiguration;
 import net.sf.jasperreports.poi.export.JRXlsExporter;
+import net.sf.jasperreports.poi.export.JRXlsMetadataExporter;
 
 /**
  * Checks the image grid exported to XLS by the grid exporter, read back with POI. The pages are one below the other on
@@ -68,8 +70,8 @@ import net.sf.jasperreports.poi.export.JRXlsExporter;
  * 1023 and 255, truncated, where the format reads 1/1024 and 1/256: the pictures come out up to 0.35 pt short of their
  * right and bottom edges, and 0.26 pt above the top one.
  * <p>
- * The XLS metadata exporter is not checked: it anchors its pictures and sets its column widths one column right of its
- * cells, and stretches each picture over its whole cell.
+ * The metadata exporter writes a row of cells per row of elements, a column per column name, each cell sized to its
+ * element, and places the picture in its cell the same way.
  */
 public class XlsImageGridTest
 {
@@ -101,6 +103,21 @@ public class XlsImageGridTest
 			Cell cell = ImageGrid.findCell(page, x, y - pageY);
 			return cell == null ? null : new Placement(cell, cell.getX(), pageY + cell.getY());
 		});
+	}
+
+	@Test(dataProvider = "configurations")
+	public void imageGridMetadata(Configuration configuration) throws JRException, IOException
+	{
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		JRXlsMetadataExporter exporter = new JRXlsMetadataExporter(ImageGrid.context(configuration));
+		exporter.setExporterInput(new SimpleExporterInput(ImageGrid.getPrint(configuration)));
+		exporter.setExporterOutput(new SimpleOutputStreamExporterOutput(out));
+		SimpleXlsMetadataReportConfiguration reportConfiguration = new SimpleXlsMetadataReportConfiguration();
+		reportConfiguration.setColumnNames(ImageGrid.COLUMN_NAMES);
+		exporter.setConfiguration(reportConfiguration);
+		exporter.exportReport();
+
+		check("XLS metadata", configuration, out.toByteArray(), XlsxImageGridTest::metadataPlacement);
 	}
 
 	private static void check(String exporterName, Configuration configuration, byte[] xls, Locator locator) throws IOException

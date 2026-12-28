@@ -689,19 +689,7 @@ public class JRXlsMetadataExporter extends JRXlsAbstractMetadataExporter<XlsMeta
 					}else if (cellValue instanceof ImageSettings){
 						ImageSettings imageSettings = (ImageSettings)cellValue;
 						try {
-							HSSFClientAnchor anchor = 
-									new HSSFClientAnchor(
-										0, 
-										0, 
-										0, 
-										0, 
-										(short)(i), 
-										rowIndex, 
-										(short)(i + 1), 
-										rowIndex+1
-										);
-							anchor.setAnchorType(imageSettings.getAnchorType());
-							patriarch.createPicture(anchor, imageSettings.getIndex());
+							createPicture(imageSettings, i, rowIndex);
 						} catch (Exception ex) {
 							throw 
 								new JRException(
@@ -1282,18 +1270,7 @@ public class JRXlsMetadataExporter extends JRXlsAbstractMetadataExporter<XlsMeta
 					
 					int colIndex = columnNamesMap.get(currentColumnName);
 					try {
-						HSSFClientAnchor anchor = 
-								new HSSFClientAnchor(
-									0, //paddings and offsets, although calculated, are deliberately ignored
-									0, 
-									0, 
-									0, 
-									(short)(colIndex), 
-									rowIndex, 
-									(short)(colIndex + 1), 
-									rowIndex+1
-									);
-						ImageAnchorTypeEnum imageAnchorType = 
+						ImageAnchorTypeEnum imageAnchorType =
 							ImageAnchorTypeEnum.getByName(
 								JRPropertiesUtil.getOwnProperty(element, XlsReportConfiguration.PROPERTY_IMAGE_ANCHOR_TYPE)
 								);
@@ -1305,16 +1282,26 @@ public class JRXlsMetadataExporter extends JRXlsAbstractMetadataExporter<XlsMeta
 								imageAnchorType = ImageAnchorTypeEnum.MOVE_NO_SIZE;
 							}
 						}
-						anchor.setAnchorType(JRXlsExporter.getAnchorType(imageAnchorType));
 						//pngEncoder.setImage(bi);
 						//int imgIndex = workbook.addPicture(pngEncoder.pngEncode(), HSSFWorkbook.PICTURE_TYPE_PNG);
 						int imgIndex = workbook.addPicture(imageProcessorResult.imageData, HSSFWorkbook.PICTURE_TYPE_PNG);
-						patriarch.createPicture(anchor, imgIndex).setRotationDegree(imageProcessorResult.angle);
-						
+						// the picture's edges as fractions of the element, which the cell is sized to
+						ImageSettings imageSettings =
+							new ImageSettings(
+								imgIndex,
+								JRXlsExporter.getAnchorType(imageAnchorType),
+								(double)(leftPadding + imageProcessorResult.leftOffset) / element.getWidth(),
+								(double)(topPadding + imageProcessorResult.topOffset) / element.getHeight(),
+								(double)(element.getWidth() - rightPadding - imageProcessorResult.rightOffset) / element.getWidth(),
+								(double)(element.getHeight() - bottomPadding - imageProcessorResult.bottomOffset) / element.getHeight(),
+								imageProcessorResult.angle
+								);
+						createPicture(imageSettings, colIndex, rowIndex);
+
 						// set auto fill columns
 						if (repeatValue) {
 							CellSettings cellSettings = new CellSettings(cellStyle);
-							cellSettings.setCellValue(new ImageSettings(imgIndex, anchor.getAnchorType()));
+							cellSettings.setCellValue(imageSettings);
 							addCell(cellSettings, repeatedValues, currentColumnName);
 						} else {
 							repeatedValues.remove(currentColumnName);
@@ -1337,6 +1324,31 @@ public class JRXlsMetadataExporter extends JRXlsAbstractMetadataExporter<XlsMeta
 				}
 			}
 		}
+	}
+
+	/**
+	 * Adds the picture to the cell, with its edges at the image settings' fractions of the cell,
+	 * in anchor units the way {@link JRXlsExporter} computes them.
+	 */
+	private void createPicture(ImageSettings imageSettings, int colIndex, int rowIndex)
+	{
+		double leftPos = imageSettings.getLeftPosition();
+		double topPos = imageSettings.getTopPosition();
+		double rightPos = imageSettings.getRightPosition();
+		double bottomPos = imageSettings.getBottomPosition();
+		HSSFClientAnchor anchor =
+			new HSSFClientAnchor(
+				(int)((leftPos - (int)leftPos) * 1023), //numbers taken from POI source code
+				(int)((topPos - (int)topPos) * 255),
+				(int)((rightPos - (int)rightPos) * 1023),
+				(int)((bottomPos - (int)bottomPos) * 255),
+				(short)(colIndex + (int)leftPos),
+				rowIndex + (int)topPos,
+				(short)(colIndex + (int)rightPos),
+				rowIndex + (int)bottomPos
+				);
+		anchor.setAnchorType(imageSettings.getAnchorType());
+		patriarch.createPicture(anchor, imageSettings.getIndex()).setRotationDegree(imageSettings.getAngle());
 	}
 
 	private class InternalImageProcessor
@@ -1700,10 +1712,10 @@ public class JRXlsMetadataExporter extends JRXlsAbstractMetadataExporter<XlsMeta
 	private class InternalImageProcessorResult
 	{
 		private final byte[] imageData;
-//		private final int topOffset;
-//		private final int leftOffset;
-//		private final int bottomOffset;
-//		private final int rightOffset;
+		private final int topOffset;
+		private final int leftOffset;
+		private final int bottomOffset;
+		private final int rightOffset;
 		private final short angle;
 		
 		protected InternalImageProcessorResult(
@@ -1716,10 +1728,10 @@ public class JRXlsMetadataExporter extends JRXlsAbstractMetadataExporter<XlsMeta
 			)
 		{
 			this.imageData = imageData;
-//			this.topOffset = topOffset;
-//			this.leftOffset = leftOffset;
-//			this.bottomOffset = bottomOffset;
-//			this.rightOffset = rightOffset;
+			this.topOffset = topOffset;
+			this.leftOffset = leftOffset;
+			this.bottomOffset = bottomOffset;
+			this.rightOffset = rightOffset;
 			this.angle = angle;
 		}
 	}
@@ -2684,20 +2696,65 @@ class ImageSettings {
 
 	private int index;
 	private ClientAnchor.AnchorType anchorType;
-	
+	private double leftPosition;
+	private double topPosition;
+	private double rightPosition;
+	private double bottomPosition;
+	private short angle;
+
 	public ImageSettings() {
 	}
-	
-	public ImageSettings(int index, ClientAnchor.AnchorType anchorType) {
+
+	/**
+	 * @param leftPosition the picture's left edge, as a fraction of its cell's width
+	 * @param topPosition the picture's top edge, as a fraction of its cell's height
+	 * @param rightPosition the picture's right edge, as a fraction of its cell's width
+	 * @param bottomPosition the picture's bottom edge, as a fraction of its cell's height
+	 * @param angle the picture's rotation, in degrees
+	 */
+	public ImageSettings(
+		int index,
+		ClientAnchor.AnchorType anchorType,
+		double leftPosition,
+		double topPosition,
+		double rightPosition,
+		double bottomPosition,
+		short angle
+		) {
 		this.index = index;
 		this.anchorType = anchorType;
+		this.leftPosition = leftPosition;
+		this.topPosition = topPosition;
+		this.rightPosition = rightPosition;
+		this.bottomPosition = bottomPosition;
+		this.angle = angle;
 	}
 
 	public int getIndex() {
 		return index;
 	}
-	
+
 	public ClientAnchor.AnchorType getAnchorType() {
 		return anchorType;
+	}
+
+	public double getLeftPosition() {
+		return leftPosition;
+	}
+
+	public double getTopPosition() {
+		return topPosition;
+	}
+
+	public double getRightPosition() {
+		return rightPosition;
+	}
+
+	public double getBottomPosition() {
+		return bottomPosition;
+	}
+
+	public short getAngle() {
+		return angle;
 	}
 }

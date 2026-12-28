@@ -135,8 +135,8 @@ public abstract class JRXlsAbstractMetadataExporter<RC extends XlsMetadataReport
 			{
 				if (!columnNamesMap.containsKey(columnName))
 				{
-					columnNames.add(columnName);
 					columnNamesMap.put(columnName, columnNames.size());
+					columnNames.add(columnName);
 				}
 			}
 		}

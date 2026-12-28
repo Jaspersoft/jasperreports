@@ -2402,8 +2402,8 @@ public class XlsxMetadataExporter extends ExcelAbstractExporter<XlsxMetadataRepo
 			{
 				if (!columnNamesMap.containsKey(columnName))
 				{
-					columnNames.add(columnName);
 					columnNamesMap.put(columnName, columnNames.size());
+					columnNames.add(columnName);
 					rowSpanStartIndexesMap.put(columnName, 0);
 				}
 			}
