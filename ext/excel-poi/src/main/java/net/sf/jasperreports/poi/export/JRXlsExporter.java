@@ -1794,8 +1794,9 @@ public class JRXlsExporter extends JRXlsAbstractExporter<XlsReportConfiguration,
 			Dimension2D dimension = dimensionRenderer == null ? null :  dimensionRenderer.getDimension(jasperReportsContext);
 			if (dimension != null)
 			{
-				normalWidth = (int) (dimension.getWidth() * ImageUtil.getNaturalSizeScale(reportDpi));
-				normalHeight = (int) (dimension.getHeight() * ImageUtil.getNaturalSizeScale(reportDpi));
+				// rounded, as a natural size need not be a whole number of report pixels
+				normalWidth = (int) Math.round(dimension.getWidth() * ImageUtil.getNaturalSizeScale(reportDpi));
+				normalHeight = (int) Math.round(dimension.getHeight() * ImageUtil.getNaturalSizeScale(reportDpi));
 			}
 	
 			int minWidth = 0;
@@ -1819,10 +1820,10 @@ public class JRXlsExporter extends JRXlsAbstractExporter<XlsReportConfiguration,
 					}
 					minWidth = Math.min(normalWidth, availableImageHeight);
 					minHeight = Math.min(normalHeight, availableImageWidth);
-					topOffset = (int)((1f - ImageUtil.getXAlignFactor(imageElement)) * (availableImageHeight - normalWidth));
-					leftOffset = (int)(ImageUtil.getYAlignFactor(imageElement) * (availableImageWidth - normalHeight));
-					bottomOffset = (int)(ImageUtil.getXAlignFactor(imageElement) * (availableImageHeight - normalWidth));
-					rightOffset = (int)((1f - ImageUtil.getYAlignFactor(imageElement)) * (availableImageWidth - normalHeight));
+					topOffset = (int) Math.round((1f - ImageUtil.getXAlignFactor(imageElement)) * (availableImageHeight - normalWidth));
+					leftOffset = (int) Math.round(ImageUtil.getYAlignFactor(imageElement) * (availableImageWidth - normalHeight));
+					bottomOffset = (availableImageHeight - normalWidth) - topOffset;
+					rightOffset = (availableImageWidth - normalHeight) - leftOffset;
 					translateX = bottomOffset;
 					translateY = leftOffset;
 					angle = -90;
@@ -1835,10 +1836,10 @@ public class JRXlsExporter extends JRXlsAbstractExporter<XlsReportConfiguration,
 					}
 					minWidth = Math.min(normalWidth, availableImageHeight);
 					minHeight = Math.min(normalHeight, availableImageWidth);
-					topOffset = (int)(ImageUtil.getXAlignFactor(imageElement) * (availableImageHeight - normalWidth));
-					leftOffset = (int)((1f - ImageUtil.getYAlignFactor(imageElement)) * (availableImageWidth - normalHeight));
-					bottomOffset = (int)((1f - ImageUtil.getXAlignFactor(imageElement)) * (availableImageHeight - normalWidth));
-					rightOffset = (int)(ImageUtil.getYAlignFactor(imageElement) * (availableImageWidth - normalHeight));
+					topOffset = (int) Math.round(ImageUtil.getXAlignFactor(imageElement) * (availableImageHeight - normalWidth));
+					leftOffset = (int) Math.round((1f - ImageUtil.getYAlignFactor(imageElement)) * (availableImageWidth - normalHeight));
+					bottomOffset = (availableImageHeight - normalWidth) - topOffset;
+					rightOffset = (availableImageWidth - normalHeight) - leftOffset;
 					translateX = topOffset;
 					translateY = rightOffset;
 					angle = 90;
@@ -1846,10 +1847,10 @@ public class JRXlsExporter extends JRXlsAbstractExporter<XlsReportConfiguration,
 				case UPSIDE_DOWN :
 					minWidth = Math.min(normalWidth, availableImageWidth);
 					minHeight = Math.min(normalHeight, availableImageHeight);
-					topOffset = (int)((1f - ImageUtil.getYAlignFactor(imageElement)) * (availableImageHeight - normalHeight));
-					leftOffset = (int)((1f - ImageUtil.getXAlignFactor(imageElement)) * (availableImageWidth - normalWidth));
-					bottomOffset = (int)(ImageUtil.getYAlignFactor(imageElement) * (availableImageHeight - normalHeight));
-					rightOffset = (int)(ImageUtil.getXAlignFactor(imageElement) * (availableImageWidth - normalWidth));
+					topOffset = (int) Math.round((1f - ImageUtil.getYAlignFactor(imageElement)) * (availableImageHeight - normalHeight));
+					leftOffset = (int) Math.round((1f - ImageUtil.getXAlignFactor(imageElement)) * (availableImageWidth - normalWidth));
+					bottomOffset = (availableImageHeight - normalHeight) - topOffset;
+					rightOffset = (availableImageWidth - normalWidth) - leftOffset;
 					translateX = rightOffset;
 					translateY = bottomOffset;
 					angle = 180;
@@ -1858,10 +1859,10 @@ public class JRXlsExporter extends JRXlsAbstractExporter<XlsReportConfiguration,
 				default :
 					minWidth = Math.min(normalWidth, availableImageWidth);
 					minHeight = Math.min(normalHeight, availableImageHeight);
-					topOffset = (int)(ImageUtil.getYAlignFactor(imageElement) * (availableImageHeight - normalHeight));
-					leftOffset = (int)(ImageUtil.getXAlignFactor(imageElement) * (availableImageWidth - normalWidth));
-					bottomOffset = (int)((1f - ImageUtil.getYAlignFactor(imageElement)) * (availableImageHeight - normalHeight));
-					rightOffset = (int)((1f - ImageUtil.getXAlignFactor(imageElement)) * (availableImageWidth - normalWidth));
+					topOffset = (int) Math.round(ImageUtil.getYAlignFactor(imageElement) * (availableImageHeight - normalHeight));
+					leftOffset = (int) Math.round(ImageUtil.getXAlignFactor(imageElement) * (availableImageWidth - normalWidth));
+					bottomOffset = (availableImageHeight - normalHeight) - topOffset;
+					rightOffset = (availableImageWidth - normalWidth) - leftOffset;
 					translateX = leftOffset;
 					translateY = topOffset;
 					angle = 0;
@@ -1964,8 +1965,9 @@ public class JRXlsExporter extends JRXlsAbstractExporter<XlsReportConfiguration,
 			Dimension2D dimension = dimensionRenderer == null ? null :  dimensionRenderer.getDimension(jasperReportsContext);
 			if (dimension != null)
 			{
-				normalWidth = (int) dimension.getWidth();
-				normalHeight = (int) dimension.getHeight();
+				// only the proportions count, and truncating a small or fractional natural size would change them
+				normalWidth = (float) dimension.getWidth();
+				normalHeight = (float) dimension.getHeight();
 			}
 	
 			float ratioX = 1f;
@@ -1991,12 +1993,12 @@ public class JRXlsExporter extends JRXlsAbstractExporter<XlsReportConfiguration,
 					ratioY = availableImageHeight / normalWidth;
 					ratioX = ratioX < ratioY ? ratioX : ratioY;
 					ratioY = ratioX;
-					imageWidth = (int)(normalHeight * ratioX);
-					imageHeight = (int)(normalWidth * ratioY);
-					topOffset = (int) ((1f - ImageUtil.getXAlignFactor(imageElement)) * (availableImageHeight - imageHeight));
-					leftOffset = (int) (ImageUtil.getYAlignFactor(imageElement) * (availableImageWidth - imageWidth));
-					bottomOffset = (int) (ImageUtil.getXAlignFactor(imageElement) * (availableImageHeight - imageHeight));
-					rightOffset = (int) ((1f - ImageUtil.getYAlignFactor(imageElement)) * (availableImageWidth - imageWidth));
+					imageWidth = (int) Math.round(normalHeight * ratioX);
+					imageHeight = (int) Math.round(normalWidth * ratioY);
+					topOffset = (int) Math.round((1f - ImageUtil.getXAlignFactor(imageElement)) * (availableImageHeight - imageHeight));
+					leftOffset = (int) Math.round(ImageUtil.getYAlignFactor(imageElement) * (availableImageWidth - imageWidth));
+					bottomOffset = (availableImageHeight - imageHeight) - topOffset;
+					rightOffset = (availableImageWidth - imageWidth) - leftOffset;
 					angle = -90;
 					break;
 				case RIGHT:
@@ -2004,12 +2006,12 @@ public class JRXlsExporter extends JRXlsAbstractExporter<XlsReportConfiguration,
 					ratioY = availableImageHeight / normalWidth;
 					ratioX = ratioX < ratioY ? ratioX : ratioY;
 					ratioY = ratioX;
-					imageWidth = (int)(normalHeight * ratioX);
-					imageHeight = (int)(normalWidth * ratioY);
-					topOffset = (int) (ImageUtil.getXAlignFactor(imageElement) * (availableImageHeight - imageHeight));
-					leftOffset = (int) ((1f - ImageUtil.getYAlignFactor(imageElement)) * (availableImageWidth - imageWidth));
-					bottomOffset = (int) ((1f - ImageUtil.getXAlignFactor(imageElement)) * (availableImageHeight - imageHeight));
-					rightOffset = (int) (ImageUtil.getYAlignFactor(imageElement) * (availableImageWidth - imageWidth));
+					imageWidth = (int) Math.round(normalHeight * ratioX);
+					imageHeight = (int) Math.round(normalWidth * ratioY);
+					topOffset = (int) Math.round(ImageUtil.getXAlignFactor(imageElement) * (availableImageHeight - imageHeight));
+					leftOffset = (int) Math.round((1f - ImageUtil.getYAlignFactor(imageElement)) * (availableImageWidth - imageWidth));
+					bottomOffset = (availableImageHeight - imageHeight) - topOffset;
+					rightOffset = (availableImageWidth - imageWidth) - leftOffset;
 					angle = 90;
 					break;
 				case UPSIDE_DOWN:
@@ -2017,12 +2019,12 @@ public class JRXlsExporter extends JRXlsAbstractExporter<XlsReportConfiguration,
 					ratioY = availableImageHeight / normalHeight;
 					ratioX = ratioX < ratioY ? ratioX : ratioY;
 					ratioY = ratioX;
-					imageWidth = (int)(normalWidth * ratioX);
-					imageHeight = (int)(normalHeight * ratioY);
-					topOffset = (int) ((1f - ImageUtil.getYAlignFactor(imageElement)) * (availableImageHeight - imageHeight));
-					leftOffset = (int) ((1f - ImageUtil.getXAlignFactor(imageElement)) * (availableImageWidth - imageWidth));
-					bottomOffset = (int) (ImageUtil.getYAlignFactor(imageElement) * (availableImageHeight - imageHeight));
-					rightOffset = (int) (ImageUtil.getXAlignFactor(imageElement) * (availableImageWidth - imageWidth));
+					imageWidth = (int) Math.round(normalWidth * ratioX);
+					imageHeight = (int) Math.round(normalHeight * ratioY);
+					topOffset = (int) Math.round((1f - ImageUtil.getYAlignFactor(imageElement)) * (availableImageHeight - imageHeight));
+					leftOffset = (int) Math.round((1f - ImageUtil.getXAlignFactor(imageElement)) * (availableImageWidth - imageWidth));
+					bottomOffset = (availableImageHeight - imageHeight) - topOffset;
+					rightOffset = (availableImageWidth - imageWidth) - leftOffset;
 					angle = 180;
 					break;
 				case NONE:
@@ -2031,12 +2033,12 @@ public class JRXlsExporter extends JRXlsAbstractExporter<XlsReportConfiguration,
 					ratioY = availableImageHeight / normalHeight;
 					ratioX = ratioX < ratioY ? ratioX : ratioY;
 					ratioY = ratioX;
-					imageWidth = (int)(normalWidth * ratioX);
-					imageHeight = (int)(normalHeight * ratioY);
-					topOffset = (int) (ImageUtil.getYAlignFactor(imageElement) * (availableImageHeight - imageHeight));
-					leftOffset = (int) (ImageUtil.getXAlignFactor(imageElement) * (availableImageWidth - imageWidth));
-					bottomOffset = (int) ((1f - ImageUtil.getYAlignFactor(imageElement)) * (availableImageHeight - imageHeight));
-					rightOffset = (int) ((1f - ImageUtil.getXAlignFactor(imageElement)) * (availableImageWidth - imageWidth));
+					imageWidth = (int) Math.round(normalWidth * ratioX);
+					imageHeight = (int) Math.round(normalHeight * ratioY);
+					topOffset = (int) Math.round(ImageUtil.getYAlignFactor(imageElement) * (availableImageHeight - imageHeight));
+					leftOffset = (int) Math.round(ImageUtil.getXAlignFactor(imageElement) * (availableImageWidth - imageWidth));
+					bottomOffset = (availableImageHeight - imageHeight) - topOffset;
+					rightOffset = (availableImageWidth - imageWidth) - leftOffset;
 					angle = 0;
 					break;
 			}

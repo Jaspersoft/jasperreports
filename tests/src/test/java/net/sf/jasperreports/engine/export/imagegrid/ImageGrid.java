@@ -123,6 +123,13 @@ public final class ImageGrid
 	public static final int STATED_DPI = 288;
 	public static final double LARGE_NATURAL_WIDTH = 4 * NATURAL_WIDTH;
 	public static final double LARGE_NATURAL_HEIGHT = 4 * NATURAL_HEIGHT;
+	/**
+	 * Not a whole number of report pixels at any report DPI used, so exporters that truncate it lose up to a pixel.
+	 * Rounded to whole pixels it is 36, 48 and 72 px at 72, 96 and 144 DPI, multiples of 4, so that the marker,
+	 * a quarter of the height, covers whole pixel rows in exporters that rasterize the SVG at its natural size.
+	 * Of such heights, it is the one whose stretch factors PDF's two-decimal content stream rounds least.
+	 */
+	public static final double FRACTIONAL_NATURAL_HEIGHT = 35.76;
 
 	public static final RotationEnum[] ROTATIONS = {RotationEnum.NONE, RotationEnum.LEFT, RotationEnum.RIGHT, RotationEnum.UPSIDE_DOWN};
 	public static final ScaleImageEnum[] SCALES = {ScaleImageEnum.CLIP, ScaleImageEnum.RETAIN_SHAPE, ScaleImageEnum.FILL_FRAME};
@@ -152,6 +159,8 @@ public final class ImageGrid
 		JPEG_EXIF,
 		/** SVG data, 60 x 36. */
 		SVG,
+		/** SVG data, 60 x 35.76: a natural height that is not a whole number of report pixels at any report DPI used. */
+		SVG_FRACTIONAL,
 		/** Graphics2D renderer with a natural size of 60 x 36, like a barcode renderer. */
 		G2D_DIM,
 		/** Chart drawn at export time, no natural size. */
@@ -348,6 +357,8 @@ public final class ImageGrid
 				case RASTER_PHYS:
 				case JPEG_EXIF:
 					return LARGE_NATURAL_HEIGHT;
+				case SVG_FRACTIONAL:
+					return FRACTIONAL_NATURAL_HEIGHT;
 				case CHART_DRAW:
 				case CHART_SVG:
 				case CHART_IMAGE:
@@ -744,7 +755,9 @@ public final class ImageGrid
 			case JPEG_EXIF:
 				return SimpleDataRenderer.getInstance(jpegWithExifDensity((int) LARGE_NATURAL_WIDTH, (int) LARGE_NATURAL_HEIGHT, 4 * (int) MARKER, STATED_DPI));
 			case SVG:
-				return SimpleDataRenderer.getInstance(svg());
+				return SimpleDataRenderer.getInstance(svg(NATURAL_HEIGHT));
+			case SVG_FRACTIONAL:
+				return SimpleDataRenderer.getInstance(svg(FRACTIONAL_NATURAL_HEIGHT));
 			case G2D_DIM:
 				return new SymbolRenderer();
 			default:
@@ -952,14 +965,19 @@ public final class ImageGrid
 		}
 	}
 
-	static byte[] svg()
+	/**
+	 * The symbol drawn in a 60 x 36 view box and stretched to the given height, so that the marker stays the same
+	 * fraction of the image.
+	 */
+	static byte[] svg(double height)
 	{
 		int width = (int) NATURAL_WIDTH;
-		int height = (int) NATURAL_HEIGHT;
+		int viewHeight = (int) NATURAL_HEIGHT;
 		int marker = (int) MARKER;
 		String svg = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
-			+ "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + width + "\" height=\"" + height + "\" viewBox=\"0 0 " + width + " " + height + "\">"
-			+ "<rect x=\"0\" y=\"0\" width=\"" + width + "\" height=\"" + height + "\" fill=\"#000000\"/>"
+			+ "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + width + "\" height=\"" + height + "\""
+			+ " viewBox=\"0 0 " + width + " " + viewHeight + "\" preserveAspectRatio=\"none\">"
+			+ "<rect x=\"0\" y=\"0\" width=\"" + width + "\" height=\"" + viewHeight + "\" fill=\"#000000\"/>"
 			+ "<rect x=\"0\" y=\"0\" width=\"" + marker + "\" height=\"" + marker + "\" fill=\"#ff0000\"/>"
 			+ "</svg>";
 		return svg.getBytes(StandardCharsets.UTF_8);
