@@ -1156,8 +1156,12 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 
 			if (hasAreaHyperlinks)
 			{
-				Rectangle renderingArea = new Rectangle(image.getWidth(), image.getHeight());
-				
+				// the area the image is drawn in, which is the element less its padding, so that renderers that
+				// lay out their areas for the size they are drawn at, such as draw charts, line up with the image.
+				// FIXMECHART a quarter-turned image is drawn for the swapped area and shown rotated,
+				// while its map areas are laid out unrotated; rotated images with area hyperlinks are not handled
+				Rectangle renderingArea = new Rectangle(availableImageWidth, availableImageHeight);
+
 				if (renderer instanceof DataRenderable)
 				{
 					imageMapName = imageMaps.get(new Pair<String, Rectangle>(renderer.getId(), renderingArea));
@@ -1167,7 +1171,7 @@ public class HtmlExporter extends AbstractHtmlExporter<HtmlReportConfiguration, 
 				{
 					Renderable originalRenderer = image.getRenderer();
 					imageMapName = "map_" + getElementIndex(cell).toString() + "-" + originalRenderer.getId();//use renderer.getId()?
-					imageMapAreas = ((AreaHyperlinksRenderable) originalRenderer).getImageAreaHyperlinks(renderingArea);//FIXMECHART
+					imageMapAreas = ((AreaHyperlinksRenderable) originalRenderer).getImageAreaHyperlinks(renderingArea);
 					
 					if (renderer instanceof DataRenderable)
 					{

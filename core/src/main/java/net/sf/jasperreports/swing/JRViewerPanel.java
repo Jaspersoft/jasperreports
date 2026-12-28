@@ -968,6 +968,10 @@ public class JRViewerPanel extends JPanel implements JRHyperlinkListener, JRView
 					JPanel link;
 					if (hasImageMap)
 					{
+						// FIXMECHART the areas are laid out for the whole element and the panel covers the whole element,
+						// while the image is drawn in the element less its padding, so with padding the areas do not
+						// line up with a draw chart (HtmlExporter uses the area less the padding); a quarter-turned
+						// image is drawn for the swapped area and its areas are not turned
 						Rectangle renderingArea = new Rectangle(0, 0, element.getWidth(), element.getHeight());
 						link = new ImageMapPanel(renderingArea, imageMap);
 					}
@@ -1029,7 +1033,7 @@ public class JRViewerPanel extends JPanel implements JRHyperlinkListener, JRView
 		{
 			try
 			{
-				imageAreaHyperlinks = imageMap.getImageAreaHyperlinks(renderingArea);//FIXMECHART
+				imageAreaHyperlinks = imageMap.getImageAreaHyperlinks(renderingArea);
 			}
 			catch (JRException e)
 			{

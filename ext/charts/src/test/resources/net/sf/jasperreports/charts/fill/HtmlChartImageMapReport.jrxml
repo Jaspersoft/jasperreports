@@ -1,0 +1,34 @@
+<!-- Test report with a bar chart whose bars link to their category; the test sets the render type, the report DPI and the padding. -->
+<jasperReport name="HtmlChartImageMapReport" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20">
+	<summary height="300">
+		<element kind="chart" chartType="bar" key="chart" x="0" y="0" width="400" height="260">
+			<dataset kind="category">
+				<series>
+					<seriesExpression><![CDATA["S1"]]></seriesExpression>
+					<categoryExpression><![CDATA["a"]]></categoryExpression>
+					<valueExpression><![CDATA[1.0]]></valueExpression>
+					<itemHyperlink linkType="Reference">
+						<hyperlinkReferenceExpression><![CDATA["http://localhost/a"]]></hyperlinkReferenceExpression>
+					</itemHyperlink>
+				</series>
+				<series>
+					<seriesExpression><![CDATA["S1"]]></seriesExpression>
+					<categoryExpression><![CDATA["b"]]></categoryExpression>
+					<valueExpression><![CDATA[3.0]]></valueExpression>
+					<itemHyperlink linkType="Reference">
+						<hyperlinkReferenceExpression><![CDATA["http://localhost/b"]]></hyperlinkReferenceExpression>
+					</itemHyperlink>
+				</series>
+				<series>
+					<seriesExpression><![CDATA["S1"]]></seriesExpression>
+					<categoryExpression><![CDATA["c"]]></categoryExpression>
+					<valueExpression><![CDATA[2.0]]></valueExpression>
+					<itemHyperlink linkType="Reference">
+						<hyperlinkReferenceExpression><![CDATA["http://localhost/c"]]></hyperlinkReferenceExpression>
+					</itemHyperlink>
+				</series>
+			</dataset>
+			<plot/>
+		</element>
+	</summary>
+</jasperReport>
